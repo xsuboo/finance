@@ -2,7 +2,8 @@
 <html lang="my">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#2563eb">
     <title>Finance & Xearn Tracker</title>
     
     <!-- PWA Icon Requirements -->
@@ -77,49 +78,60 @@
          
         let currentTab = 'finance'; 
 
+        let unsubs = [], signingOut = false;
+        function stopListeners() { unsubs.forEach(function(f) { try { f(); } catch (e) {} }); unsubs = []; }
+
         auth.onAuthStateChanged(function(user) {
+            stopListeners();
             if (user) {
                 currentUser = user;
-                document.getElementById('login-btn').classList.add('hidden');
-                document.getElementById('user-info').classList.remove('hidden');
-                document.getElementById('user-email').innerText = user.email || "Anonymous User";
                 setupRealtimeListeners();
+                if (typeof updateAccountUI === 'function') updateAccountUI(user);
+                const am = document.getElementById('modal-auth');
+                if (am && !am.classList.contains('hidden') && typeof closeAuthModal === 'function') {
+                    closeAuthModal();
+                    showToast('အကောင့်ဝင်ပြီးပါပြီ', 'fa-circle-check');
+                }
             } else {
                 currentUser = null;
-                document.getElementById('login-btn').classList.remove('hidden');
-                document.getElementById('user-info').classList.add('hidden');
-                transactions = JSON.parse(localStorage.getItem('finance_data')) || [];
-                goldKyatthar = parseFloat(localStorage.getItem('gold_savings')) || 0;
-                updateFinanceDashboard();
+                if (signingOut) {
+                    signingOut = false;
+                    localStorage.removeItem('finance_data'); localStorage.removeItem('gold_savings');
+                    transactions = []; xearnData = []; goldKyatthar = 0;
+                } else {
+                    transactions = JSON.parse(localStorage.getItem('finance_data')) || [];
+                    goldKyatthar = parseFloat(localStorage.getItem('gold_savings')) || 0;
+                }
+                if (typeof updateAccountUI === 'function') updateAccountUI(null);
+                if (typeof updateFinanceDashboard === 'function') updateFinanceDashboard();
+                if (typeof updateXearnList === 'function') updateXearnList();
             }
         });
 
         function setupRealtimeListeners() {
-            // Transactions Listener
-            db.collection('users').doc(currentUser.uid).collection('transactions').onSnapshot(function(snapshot) {
+            const base = db.collection('users').doc(currentUser.uid);
+            unsubs.push(base.collection('transactions').onSnapshot(function(snapshot) {
                 transactions = [];
                 snapshot.forEach(function(doc) { transactions.push(Object.assign({ id: doc.id }, doc.data())); });
                 transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date) || b.timestamp - a.timestamp; });
                 localStorage.setItem('finance_data', JSON.stringify(transactions));
                 updateFinanceDashboard();
-            });
+            }, function(err) { console.log('transactions listener:', err); }));
 
-            // Gold Asset Listener
-            db.collection('users').doc(currentUser.uid).collection('assets').doc('gold').onSnapshot(function(doc) {
+            unsubs.push(base.collection('assets').doc('gold').onSnapshot(function(doc) {
                 if (doc.exists && doc.data().kyatthar !== undefined) {
                     goldKyatthar = parseFloat(doc.data().kyatthar) || 0;
                     localStorage.setItem('gold_savings', goldKyatthar);
                     updateFinanceDashboard();
                 }
-            });
+            }, function(err) { console.log('gold listener:', err); }));
 
-            // Xearn Listener
-            db.collection('users').doc(currentUser.uid).collection('xearn_earnings').onSnapshot(function(snapshot) {
+            unsubs.push(base.collection('xearn_earnings').onSnapshot(function(snapshot) {
                 xearnData = [];
                 snapshot.forEach(function(doc) { xearnData.push(Object.assign({ id: doc.id }, doc.data())); });
                 xearnData.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
-                updateXearnList();
-            });
+                updateXearnList(); updateFinanceDashboard();
+            }, function(err) { console.log('xearn listener:', err); }));
         }
     </script>
 
@@ -164,6 +176,16 @@
         body.dark-mode .text-red-800, body.dark-mode .text-red-600 { color: #fca5a5 !important; }
         body.dark-mode .bg-blue-50, body.dark-mode .bg-blue-100 { background-color: rgba(59, 130, 246, 0.15) !important; border-color: rgba(59, 130, 246, 0.3) !important; color: #93c5fd !important; }
         body.dark-mode .bg-purple-50 { background-color: rgba(168, 85, 247, 0.15) !important; border-color: rgba(168, 85, 247, 0.3) !important; color: #d8b4fe !important; }
+
+        /* ---- Native app feel ---- */
+        html, body { overscroll-behavior: none; }
+        body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+        input, textarea, select { -webkit-user-select: text; user-select: text; }
+        button { touch-action: manipulation; }
+        main { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+        #main-header { padding-top: calc(env(safe-area-inset-top, 0px) + 1.25rem); }
+        nav { padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); }
+        #auth-card { max-height: 92dvh; overflow-y: auto; }
     </style>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden text-gray-800">
@@ -196,7 +218,10 @@
                 <button onclick="toggleTheme()" class="text-xl w-8 h-8 rounded-full bg-white/15 flex items-center justify-center active:scale-90 transition">
                     <i id="header-theme-icon" class="fa-solid fa-moon text-sm"></i>
                 </button>
-                <button onclick="switchTab('settings')" class="text-xl"><i class="fa-solid fa-circle-user"></i></button>
+                <button onclick="openAuthModal()" id="header-user-btn" aria-label="Account" class="relative w-8 h-8 rounded-full bg-white/15 flex items-center justify-center active:scale-90 transition">
+                    <span id="header-user-icon" class="text-sm font-bold"><i class="fa-solid fa-user text-sm"></i></span>
+                    <span id="header-user-dot" class="hidden absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white"></span>
+                </button>
             </div>
         </div>
     </header>
@@ -250,28 +275,14 @@
 
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-5">
                 <h3 class="font-bold text-gray-700 mb-3"><i class="fa-solid fa-user-circle mr-2"></i><span data-i18n="account">အကောင့်</span></h3>
-                <div id="login-btn">
-                    <p class="text-xs text-gray-500 mb-3" data-i18n="login_desc">Email နဲ့ အကောင့်ဝင်ပြီး Cloud တွင် ဒေတာများ လုံခြုံစွာ သိမ်းဆည်းပါ။</p>
-                    <form onsubmit="emailSignIn(event)" class="space-y-3">
-                        <input type="email" id="auth-email" autocomplete="email" required placeholder="Email" class="w-full p-3 border border-gray-200 rounded-xl text-sm outline-none bg-gray-50">
-                        <input type="password" id="auth-pass" autocomplete="current-password" required minlength="6" placeholder="Password (အနည်းဆုံး ၆ လုံး)" class="w-full p-3 border border-gray-200 rounded-xl text-sm outline-none bg-gray-50">
-                        <button type="submit" id="btn-email-login" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold shadow-md text-sm active:scale-95 transition">အကောင့်ဝင်မည်</button>
-                        <div class="flex gap-2">
-                            <button type="button" onclick="emailSignUp()" class="flex-1 bg-white border border-gray-300 text-gray-700 py-2.5 rounded-xl font-bold text-xs">အကောင့်အသစ်ဖွင့်မည်</button>
-                            <button type="button" onclick="resetPassword()" class="flex-1 bg-white border border-gray-300 text-gray-700 py-2.5 rounded-xl font-bold text-xs">Password မေ့နေလား</button>
-                        </div>
-                    </form>
-                </div>
-                <div id="user-info" class="hidden">
-                    <div class="flex items-center gap-3 bg-blue-50 p-3 rounded-xl border border-blue-100">
-                        <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold"><i class="fa-solid fa-user"></i></div>
-                        <div class="flex-1 overflow-hidden">
-                            <p class="text-xs text-gray-500">Logged in as</p>
-                            <p id="user-email" class="font-bold text-sm text-gray-800 truncate"></p>
-                        </div>
-                        <button onclick="auth.signOut()" class="text-red-500 p-2"><i class="fa-solid fa-right-from-bracket"></i></button>
+                <button onclick="openAuthModal()" class="w-full flex items-center gap-3 bg-gray-50 border border-gray-100 p-3 rounded-xl text-left active:scale-95 transition">
+                    <div id="acc-avatar" class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold shrink-0"><i class="fa-solid fa-user"></i></div>
+                    <div class="flex-1 overflow-hidden">
+                        <p id="acc-title" class="font-bold text-sm text-gray-800 truncate" data-at="acc_login">အကောင့်ဝင်ရန်</p>
+                        <p id="acc-sub" class="text-xs text-gray-500 truncate" data-at="acc_hint"></p>
                     </div>
-                </div>
+                    <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+                </button>
             </div>
 
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-8">
@@ -305,6 +316,54 @@
     <!-- ========================================== -->
     <!-- MODALS -->
     <!-- ========================================== -->
+
+    <!-- 0. Auth Modal -->
+    <div id="modal-auth" class="fixed inset-0 bg-black/60 z-[90] hidden items-center justify-center p-5 backdrop-blur-sm" onclick="if(event.target===this)closeAuthModal()">
+        <div id="auth-card" class="bg-white rounded-3xl w-full max-w-sm shadow-2xl relative transform scale-95 opacity-0 transition-all duration-200">
+            <div class="bg-gradient-to-br from-blue-600 to-indigo-600 px-6 pt-8 pb-6 text-center text-white rounded-t-3xl relative">
+                <button type="button" onclick="closeAuthModal()" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center active:scale-90 transition"><i class="fa-solid fa-xmark"></i></button>
+                <img src="https://xsuboo.com/wp-content/uploads/2026/10/1791264371209.webp" alt="" class="w-16 h-16 rounded-2xl mx-auto shadow-lg bg-white object-cover mb-3">
+                <h3 class="text-lg font-bold">Finance Tracker</h3>
+                <p id="auth-sub" class="text-xs text-white/80 mt-1 leading-relaxed" data-i18n="login_desc"></p>
+            </div>
+
+            <div id="auth-form-view" class="p-6">
+                <div class="flex bg-gray-100 p-1 rounded-xl mb-4">
+                    <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-lg text-sm font-bold transition-all"><span data-at="login_tab">အကောင့်ဝင်မည်</span></button>
+                    <button type="button" id="auth-tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-2 rounded-lg text-sm font-bold transition-all"><span data-at="signup_tab">အကောင့်ဖွင့်မည်</span></button>
+                </div>
+                <form id="auth-form" onsubmit="submitAuth(event)" novalidate class="space-y-3">
+                    <div class="relative">
+                        <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                        <input type="email" id="auth-email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" data-atp="email" placeholder="Email" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500">
+                    </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                        <input type="password" id="auth-pass" autocomplete="current-password" data-atp="pass" placeholder="Password" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 pl-10 pr-11 text-sm outline-none focus:border-blue-500">
+                        <button type="button" onclick="togglePass('auth-pass', this)" aria-label="Show password" class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 text-gray-400"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                    <div id="auth-confirm-wrap" class="relative hidden">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                        <input type="password" id="auth-pass2" autocomplete="new-password" data-atp="pass2" placeholder="Password ထပ်ရိုက်ပါ" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 pl-10 pr-11 text-sm outline-none focus:border-blue-500">
+                        <button type="button" onclick="togglePass('auth-pass2', this)" aria-label="Show password" class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 text-gray-400"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                    <div id="auth-msg" class="hidden text-xs font-semibold rounded-xl px-3 py-2.5 border leading-relaxed" role="alert"></div>
+                    <button type="submit" id="auth-submit" class="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold shadow-md active:scale-95 transition text-sm flex justify-center items-center gap-2">
+                        <i id="auth-submit-icon" class="fa-solid fa-right-to-bracket"></i> <span id="auth-submit-text" data-at="login_btn">အကောင့်ဝင်မည်</span>
+                    </button>
+                    <button type="button" id="auth-forgot" onclick="resetPassword()" class="w-full text-center text-xs font-bold text-blue-600 py-1"><span data-at="forgot">Password မေ့နေလား?</span></button>
+                </form>
+            </div>
+
+            <div id="auth-account-view" class="hidden p-6 text-center">
+                <div id="auth-avatar" class="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-2xl font-extrabold mx-auto mb-3"></div>
+                <p class="text-xs text-gray-400" data-at="logged_as">ဝင်ထားသော Email</p>
+                <p id="auth-account-email" class="font-bold text-gray-800 text-sm break-all mb-2"></p>
+                <p class="text-xs text-emerald-600 font-semibold mb-5"><i class="fa-solid fa-cloud-arrow-up mr-1"></i><span data-at="synced">Cloud တွင် သိမ်းဆည်းနေပါသည်</span></p>
+                <button type="button" onclick="signOutUser()" class="w-full bg-red-50 text-red-600 border border-red-200 py-3 rounded-xl font-bold text-sm active:scale-95 transition"><i class="fa-solid fa-right-from-bracket mr-2"></i><span data-at="logout">အကောင့်ထွက်မည်</span></button>
+            </div>
+        </div>
+    </div>
 
     <!-- 1. Add Transaction Modal -->
     <div id="modal-add-tx" class="fixed inset-0 bg-black/60 z-[60] hidden flex-col justify-end backdrop-blur-sm transition-opacity">
@@ -469,7 +528,7 @@
                 unpaid_label: 'မပေးချေရသေး', mark_unpaid: 'မပေးချေရသေး (အကြွေးမှတ်ထားမည်)', pay_now: 'ရှင်းမည်', unpaid_tab_title: 'မပေးချေရသေးသော အကြွေးစာရင်း',
                 records: 'မှတ်တမ်းများ', no_records: 'မှတ်တမ်းမရှိသေးပါ။', add_new: 'အသစ်သွင်းမည်',
                 theme_title: 'အပြင်အဆင် (Theme)', theme_light: 'အလင်း', theme_dark: 'အမှောင်',
-                lang_title: 'ဘာသာစကား (Language)', account: 'အကောင့်', login_desc: 'Cloud တွင် ဒေတာများ လုံခြုံစွာသိမ်းဆည်းရန် Google ဖြင့် အကောင့်ဝင်ပါ။',
+                lang_title: 'ဘာသာစကား (Language)', account: 'အကောင့်', login_desc: 'Cloud တွင် ဒေတာများ လုံခြုံစွာသိမ်းဆည်းရန် Email ဖြင့် အကောင့်ဝင်ပါ။',
                 api_keys: 'Xearn API Keys', save_keys: 'Save Keys', modal_add_title: 'စာရင်းအသစ်သွင်းရန်', modal_edit_title: 'မှတ်တမ်းပြင်ဆင်ရန်',
                 type: 'အမျိုးအစား', currency: 'ငွေကြေး', date: 'ရက်စွဲ', amount: 'ငွေပမာဏ', desc: 'အကြောင်းအရာ', save_btn: 'အတည်ပြုမည်',
                 update_btn: 'ပြင်ဆင်မည်', modal_transfer_title: 'ကိုယ်ပိုင်အိတ်သို့ ငွေလွှဲမည်', modal_transfer_desc: 'လုပ်ငန်းထဲမှ (ကျပ်ငွေ) ကို ကိုယ်ပိုင်အသုံးစရိတ်အဖြစ် သီးသန့်ရွှေ့ပြောင်းပါမည်။',
@@ -489,7 +548,7 @@
                 unpaid_label: 'Unpaid', mark_unpaid: 'Unpaid (Keep on tab/credit)', pay_now: 'Pay Now', unpaid_tab_title: 'Unpaid Credit Bills',
                 records: 'History', no_records: 'No records yet.', add_new: 'Add New',
                 theme_title: 'Appearance (Theme)', theme_light: 'Light', theme_dark: 'Dark',
-                lang_title: 'Language', account: 'Account', login_desc: 'Login with Google to securely save data on Cloud.',
+                lang_title: 'Language', account: 'Account', login_desc: 'Sign in with Email to securely save your data in the cloud.',
                 api_keys: 'Xearn API Keys', save_keys: 'Save Keys', modal_add_title: 'Add Transaction', modal_edit_title: 'Edit Transaction',
                 type: 'Category', currency: 'Currency', date: 'Date', amount: 'Amount', desc: 'Description', save_btn: 'Confirm',
                 update_btn: 'Update', modal_transfer_title: 'Transfer to Personal', modal_transfer_desc: 'Move funds from Business to Personal expenses.',
@@ -589,38 +648,169 @@
             }
         }, 100);
 
-        function authError(err) {
+        const AUTH_T = {
+            my: { login_tab: 'အကောင့်ဝင်မည်', signup_tab: 'အကောင့်ဖွင့်မည်', login_btn: 'အကောင့်ဝင်မည်', signup_btn: 'အကောင့်ဖွင့်မည်',
+                  forgot: 'Password မေ့နေလား?', logout: 'အကောင့်ထွက်မည်', logged_as: 'ဝင်ထားသော Email', synced: 'Cloud တွင် သိမ်းဆည်းနေပါသည်',
+                  acc_login: 'အကောင့်ဝင်ရန်', acc_hint: 'Email ဖြင့် ဝင်ပြီး Cloud တွင် သိမ်းပါ', email: 'Email', pass: 'Password (အနည်းဆုံး ၆ လုံး)', pass2: 'Password ထပ်ရိုက်ပါ' },
+            en: { login_tab: 'Sign in', signup_tab: 'Create account', login_btn: 'Sign in', signup_btn: 'Create account',
+                  forgot: 'Forgot password?', logout: 'Sign out', logged_as: 'Signed in as', synced: 'Synced to the cloud',
+                  acc_login: 'Sign in', acc_hint: 'Use Email to save data in the cloud', email: 'Email', pass: 'Password (min 6 characters)', pass2: 'Confirm password' }
+        };
+        let authMode = 'login', authBusy = false, authHistoryPushed = false;
+
+        function applyAuthText() {
+            const T = AUTH_T[currentLang] || AUTH_T.my;
+            document.querySelectorAll('[data-at]').forEach(function(el) { const v = T[el.getAttribute('data-at')]; if (v !== undefined) el.innerText = v; });
+            document.querySelectorAll('[data-atp]').forEach(function(el) { const v = T[el.getAttribute('data-atp')]; if (v !== undefined) el.placeholder = v; });
+        }
+
+        function updateAccountUI(user) {
+            const initial = user && user.email ? user.email.charAt(0).toUpperCase() : '';
+            const icon = document.getElementById('header-user-icon');
+            if (icon) icon.innerHTML = user ? initial : '<i class="fa-solid fa-user text-sm"></i>';
+            const dot = document.getElementById('header-user-dot');
+            if (dot) dot.classList.toggle('hidden', !user);
+            const title = document.getElementById('acc-title'), sub = document.getElementById('acc-sub'), av = document.getElementById('acc-avatar');
+            if (title && sub && av) {
+                if (user) {
+                    title.removeAttribute('data-at'); title.innerText = user.email || 'User';
+                    sub.setAttribute('data-at', 'synced'); av.innerHTML = initial;
+                } else {
+                    title.setAttribute('data-at', 'acc_login'); sub.setAttribute('data-at', 'acc_hint');
+                    av.innerHTML = '<i class="fa-solid fa-user"></i>';
+                }
+            }
+            applyAuthText();
+        }
+
+        function authMsg(text, type) {
+            const el = document.getElementById('auth-msg');
+            if (!text) { el.classList.add('hidden'); el.innerText = ''; return; }
+            el.innerText = text;
+            el.className = 'text-xs font-semibold rounded-xl px-3 py-2.5 border leading-relaxed ' +
+                (type === 'ok' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200');
+        }
+
+        function authErrText(err) {
             const m = {
                 'auth/invalid-email': 'Email ပုံစံ မမှန်ပါ',
-                'auth/user-not-found': 'ဤ Email ဖြင့် အကောင့်မရှိပါ',
+                'auth/user-not-found': 'ဤ Email ဖြင့် အကောင့်မရှိပါ၊ "အကောင့်ဖွင့်မည်" ကို နှိပ်ပါ',
                 'auth/wrong-password': 'Password မှားနေပါသည်',
                 'auth/invalid-credential': 'Email သို့မဟုတ် Password မှားနေပါသည်',
-                'auth/email-already-in-use': 'ဤ Email ဖြင့် အကောင့်ရှိပြီးသားပါ',
+                'auth/invalid-login-credentials': 'Email သို့မဟုတ် Password မှားနေပါသည်',
+                'auth/email-already-in-use': 'ဤ Email ဖြင့် အကောင့်ရှိပြီးသားပါ၊ "အကောင့်ဝင်မည်" ကို သုံးပါ',
                 'auth/weak-password': 'Password အနည်းဆုံး ၆ လုံး ထားပါ',
-                'auth/too-many-requests': 'ကြိုးစားမှု များလွန်းသည်၊ ခဏစောင့်ပါ',
+                'auth/too-many-requests': 'ကြိုးစားမှု များလွန်းသည်၊ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ',
                 'auth/network-request-failed': 'အင်တာနက် ချိတ်ဆက်မှု စစ်ပါ',
-                'auth/operation-not-allowed': 'Firebase တွင် Email/Password ကို မဖွင့်ရသေးပါ'
+                'auth/operation-not-allowed': 'Firebase Console → Authentication → Sign-in method တွင် Email/Password ကို Enable လုပ်ပါ',
+                'auth/unauthorized-domain': 'ဤ domain ကို Firebase → Authentication → Settings → Authorized domains တွင် ထည့်ပါ',
+                'auth/user-disabled': 'ဤအကောင့်ကို ပိတ်ထားပါသည်'
             };
-            showToast(m[err.code] || err.message, 'fa-triangle-exclamation');
+            return m[err && err.code] || ('Error: ' + ((err && (err.code || err.message)) || 'unknown'));
         }
-        function authCreds() {
-            return { email: document.getElementById('auth-email').value.trim(), pass: document.getElementById('auth-pass').value };
+
+        function setAuthBusy(b) {
+            authBusy = b;
+            const btn = document.getElementById('auth-submit');
+            btn.disabled = b; btn.classList.toggle('opacity-70', b);
+            document.getElementById('auth-submit-icon').className = b ? 'fa-solid fa-spinner fa-spin' : (authMode === 'login' ? 'fa-solid fa-right-to-bracket' : 'fa-solid fa-user-plus');
         }
-        function emailSignIn(e) {
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            const on = 'flex-1 py-2 rounded-lg text-sm font-bold transition-all bg-white shadow-sm text-blue-600';
+            const off = 'flex-1 py-2 rounded-lg text-sm font-bold transition-all text-gray-500';
+            document.getElementById('auth-tab-login').className = mode === 'login' ? on : off;
+            document.getElementById('auth-tab-signup').className = mode === 'signup' ? on : off;
+            document.getElementById('auth-confirm-wrap').classList.toggle('hidden', mode !== 'signup');
+            document.getElementById('auth-forgot').classList.toggle('hidden', mode !== 'login');
+            document.getElementById('auth-pass').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+            document.getElementById('auth-submit-text').setAttribute('data-at', mode === 'login' ? 'login_btn' : 'signup_btn');
+            document.getElementById('auth-submit-icon').className = mode === 'login' ? 'fa-solid fa-right-to-bracket' : 'fa-solid fa-user-plus';
+            authMsg('');
+            applyAuthText();
+        }
+
+        function togglePass(id, btn) {
+            const inp = document.getElementById(id);
+            const show = inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            btn.innerHTML = show ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+        }
+
+        function renderAuthView() {
+            const logged = !!currentUser;
+            document.getElementById('auth-form-view').classList.toggle('hidden', logged);
+            document.getElementById('auth-account-view').classList.toggle('hidden', !logged);
+            document.getElementById('auth-sub').classList.toggle('hidden', logged);
+            if (logged) {
+                const em = currentUser.email || 'User';
+                document.getElementById('auth-account-email').innerText = em;
+                document.getElementById('auth-avatar').innerText = em.charAt(0).toUpperCase();
+            } else {
+                document.getElementById('auth-pass').value = ''; document.getElementById('auth-pass2').value = '';
+                setAuthMode('login');
+            }
+            applyAuthText();
+        }
+
+        function openAuthModal() {
+            renderAuthView();
+            const m = document.getElementById('modal-auth');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            requestAnimationFrame(function() { document.getElementById('auth-card').classList.remove('scale-95', 'opacity-0'); });
+            if (!authHistoryPushed) { try { history.pushState({ auth: 1 }, ''); authHistoryPushed = true; } catch (e) {} }
+        }
+
+        function closeAuthModal() {
+            const m = document.getElementById('modal-auth');
+            document.getElementById('auth-card').classList.add('scale-95', 'opacity-0');
+            setTimeout(function() { m.classList.remove('flex'); m.classList.add('hidden'); }, 180);
+            if (authHistoryPushed) { authHistoryPushed = false; try { history.back(); } catch (e) {} }
+        }
+        // Android back button / browser back closes the popup
+        window.addEventListener('popstate', function() {
+            if (authHistoryPushed) { authHistoryPushed = false; closeAuthModal(); }
+        });
+
+        function submitAuth(e) {
             e.preventDefault();
-            const c = authCreds();
-            auth.signInWithEmailAndPassword(c.email, c.pass).catch(authError);
-        }
-        function emailSignUp() {
-            const c = authCreds();
-            if (!c.email || c.pass.length < 6) return showToast('Email နှင့် Password (၆ လုံးအထက်) ထည့်ပါ', 'fa-circle-exclamation');
-            auth.createUserWithEmailAndPassword(c.email, c.pass).catch(authError);
-        }
-        function resetPassword() {
+            if (authBusy) return;
             const email = document.getElementById('auth-email').value.trim();
-            if (!email) return showToast('Email အရင်ထည့်ပါ', 'fa-circle-exclamation');
-            auth.sendPasswordResetEmail(email).then(function() { showToast('Reset လင့်ခ် ပို့ပြီးပါပြီ', 'fa-envelope'); }).catch(authError);
+            const pass = document.getElementById('auth-pass').value;
+            if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg('Email ပုံစံ မမှန်ပါ', 'err');
+            if (pass.length < 6) return authMsg('Password အနည်းဆုံး ၆ လုံး ထည့်ပါ', 'err');
+            if (authMode === 'signup' && pass !== document.getElementById('auth-pass2').value) return authMsg('Password နှစ်ခု မတူညီပါ', 'err');
+            authMsg('');
+            setAuthBusy(true);
+            const p = authMode === 'login' ? auth.signInWithEmailAndPassword(email, pass) : auth.createUserWithEmailAndPassword(email, pass);
+            p.catch(function(err) { console.log('auth error:', err); authMsg(authErrText(err), 'err'); })
+             .then(function() { setAuthBusy(false); });
         }
+
+        function resetPassword() {
+            if (authBusy) return;
+            const email = document.getElementById('auth-email').value.trim();
+            if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg('အပေါ်က Email ကွက်တွင် Email အရင်ထည့်ပါ', 'err');
+            authMsg('');
+            setAuthBusy(true);
+            auth.sendPasswordResetEmail(email)
+                .then(function() { authMsg('Password reset လင့်ခ်ကို ' + email + ' သို့ ပို့လိုက်ပါပြီ။ Inbox နှင့် Spam ကို စစ်ပါ။', 'ok'); })
+                .catch(function(err) { console.log('reset error:', err); authMsg(authErrText(err), 'err'); })
+                .then(function() { setAuthBusy(false); });
+        }
+
+        function signOutUser() {
+            signingOut = true;
+            auth.signOut().then(function() {
+                closeAuthModal();
+                showToast('အကောင့်ထွက်ပြီးပါပြီ', 'fa-right-from-bracket');
+            }).catch(function(err) { signingOut = false; authMsg(authErrText(err), 'err'); });
+        }
+
+        // keep auth texts in step with the language switch
+        const _setLangBase = setLang;
+        setLang = function(l) { _setLangBase(l); updateAccountUI(currentUser); };
 
         function switchTab(tab) {
             currentTab = tab;
