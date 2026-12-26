@@ -1,1440 +1,1289 @@
 <!DOCTYPE html>
 <html lang="my">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#2563eb">
-    <title>Finance & Xearn Tracker</title>
-    
-    <!-- PWA Icon Requirements -->
-    <link rel="icon" href="https://xsuboo.com/wp-content/uploads/2026/10/1791264371209.webp" type="image/webp">
-    <link rel="apple-touch-icon" href="https://xsuboo.com/wp-content/uploads/2026/10/1791264371209.webp">
-    
-    <!-- Dynamic Manifest Generator (No manifest.json file needed for Cloudflare!) -->
-    <script>
-        (function() {
-            const manifest = {
-                "name": "Finance Tracker",
-                "short_name": "Finance",
-                "start_url": window.location.origin + window.location.pathname,
-                "display": "standalone",
-                "background_color": "#f3f4f6",
-                "theme_color": "#2563eb",
-                "icons": [
-                    {
-                        "src": "https://xsuboo.com/wp-content/uploads/2026/10/1791264371209.webp",
-                        "sizes": "192x192",
-                        "type": "image/webp"
-                    },
-                    {
-                        "src": "https://xsuboo.com/wp-content/uploads/2026/10/1791264371209.webp",
-                        "sizes": "512x512",
-                        "type": "image/webp"
-                    }
-                ]
-            };
-            const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
-            const link = document.createElement('link');
-            link.rel = 'manifest';
-            link.href = URL.createObjectURL(blob);
-            document.head.appendChild(link);
-        })();
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#080D1B">
+<title>Finance & Xearn Tracker</title>
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
 
-    <!-- Libraries -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;800;900&display=swap" rel="stylesheet">
+<script>
+(function () {
+    var base = new URL('.', location.href).href;
+    var manifest = {
+        name: "Finance Tracker", short_name: "Finance",
+        start_url: location.origin + location.pathname, display: "standalone",
+        background_color: "#080D1B", theme_color: "#080D1B",
+        icons: [
+            { src: base + "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
+            { src: base + "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+        ]
+    };
+    var link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+    document.head.appendChild(link);
+})();
+</script>
 
-    <!-- Firebase v8 SDK -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
 
-    <script>
-        const XEARN_RATE = 5100;
-        const GAS_URL = "https://script.google.com/macros/s/AKfycbyFjH7UfUtq3FYAS9XxiEjJaNu-XwAuxdGunmhLsCRzoqgb34iZZ-BprTJvPG1FkTZB/exec";
-        
-        const firebaseConfig = {
-            apiKey: "AIzaSyCFCUKTlqogotqTm63lOk6rh5JHV-jBorI",
-            authDomain: "myincome-59331.firebaseapp.com",
-            projectId: "myincome-59331",
-            storageBucket: "myincome-59331.firebasestorage.app",
-            messagingSenderId: "923380326227",
-            appId: "1:923380326227:web:c90e7575180110ec524ba6"
-        };
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.firestore();
-        
-        db.enablePersistence().catch(function(err) { console.log("Persistence error:", err); });
+<script>
+    const XEARN_RATE = 5100;
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbyFjH7UfUtq3FYAS9XxiEjJaNu-XwAuxdGunmhLsCRzoqgb34iZZ-BprTJvPG1FkTZB/exec";
 
-        const auth = firebase.auth();
-        let currentUser = null;
+    const firebaseConfig = {
+        apiKey: "AIzaSyCFCUKTlqogotqTm63lOk6rh5JHV-jBorI",
+        authDomain: "myincome-59331.firebaseapp.com",
+        projectId: "myincome-59331",
+        storageBucket: "myincome-59331.firebasestorage.app",
+        messagingSenderId: "923380326227",
+        appId: "1:923380326227:web:c90e7575180110ec524ba6"
+    };
 
-        let transactions = [];
-        let xearnData = [];
-        let goldKyatthar = parseFloat(localStorage.getItem('gold_savings')) || 0;
-         
-        let currentTab = 'finance'; 
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    db.enablePersistence().catch(function (err) { console.log("Persistence error:", err); });
+    const auth = firebase.auth();
 
-        let unsubs = [], signingOut = false;
-        function stopListeners() { unsubs.forEach(function(f) { try { f(); } catch (e) {} }); unsubs = []; }
+    let currentUser = null;
+    let transactions = [];
+    let xearnData = [];
+    let goldKyatthar = parseFloat(localStorage.getItem('gold_savings')) || 0;
+    let currentTab = 'finance';
+    let unsubs = [], signingOut = false;
 
-        auth.onAuthStateChanged(function(user) {
-            stopListeners();
-            if (user) {
-                currentUser = user;
-                setupRealtimeListeners();
-                if (typeof updateAccountUI === 'function') updateAccountUI(user);
-                const am = document.getElementById('modal-auth');
-                if (am && !am.classList.contains('hidden') && typeof closeAuthModal === 'function') {
-                    closeAuthModal();
-                    showToast('အကောင့်ဝင်ပြီးပါပြီ', 'fa-circle-check');
-                }
-            } else {
-                currentUser = null;
-                if (signingOut) {
-                    signingOut = false;
-                    localStorage.removeItem('finance_data'); localStorage.removeItem('gold_savings');
-                    transactions = []; xearnData = []; goldKyatthar = 0;
-                } else {
-                    transactions = JSON.parse(localStorage.getItem('finance_data')) || [];
-                    goldKyatthar = parseFloat(localStorage.getItem('gold_savings')) || 0;
-                }
-                if (typeof updateAccountUI === 'function') updateAccountUI(null);
-                if (typeof updateFinanceDashboard === 'function') updateFinanceDashboard();
-                if (typeof updateXearnList === 'function') updateXearnList();
+    function stopListeners() { unsubs.forEach(function (f) { try { f(); } catch (e) {} }); unsubs = []; }
+
+    auth.onAuthStateChanged(function (user) {
+        stopListeners();
+        if (user) {
+            currentUser = user;
+            setupRealtimeListeners();
+            if (typeof updateAccountUI === 'function') updateAccountUI(user);
+            const am = document.getElementById('modal-auth');
+            if (am && am.classList.contains('open') && typeof closeModal === 'function') {
+                closeModal('modal-auth');
+                showToast('အကောင့်ဝင်ပြီးပါပြီ', 'fa-circle-check');
             }
-        });
-
-        function setupRealtimeListeners() {
-            const base = db.collection('users').doc(currentUser.uid);
-            unsubs.push(base.collection('transactions').onSnapshot(function(snapshot) {
-                transactions = [];
-                snapshot.forEach(function(doc) { transactions.push(Object.assign({ id: doc.id }, doc.data())); });
-                transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date) || b.timestamp - a.timestamp; });
-                localStorage.setItem('finance_data', JSON.stringify(transactions));
-                updateFinanceDashboard();
-            }, function(err) { console.log('transactions listener:', err); }));
-
-            unsubs.push(base.collection('assets').doc('gold').onSnapshot(function(doc) {
-                if (doc.exists && doc.data().kyatthar !== undefined) {
-                    goldKyatthar = parseFloat(doc.data().kyatthar) || 0;
-                    localStorage.setItem('gold_savings', goldKyatthar);
-                    updateFinanceDashboard();
-                }
-            }, function(err) { console.log('gold listener:', err); }));
-
-            unsubs.push(base.collection('xearn_earnings').onSnapshot(function(snapshot) {
-                xearnData = [];
-                snapshot.forEach(function(doc) { xearnData.push(Object.assign({ id: doc.id }, doc.data())); });
-                xearnData.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
-                updateXearnList(); updateFinanceDashboard();
-            }, function(err) { console.log('xearn listener:', err); }));
+        } else {
+            currentUser = null;
+            if (signingOut) {
+                signingOut = false;
+                localStorage.removeItem('finance_data'); localStorage.removeItem('gold_savings');
+                transactions = []; xearnData = []; goldKyatthar = 0;
+            } else {
+                transactions = JSON.parse(localStorage.getItem('finance_data')) || [];
+                goldKyatthar = parseFloat(localStorage.getItem('gold_savings')) || 0;
+            }
+            if (typeof updateAccountUI === 'function') updateAccountUI(null);
+            if (typeof updateFinanceDashboard === 'function') updateFinanceDashboard();
+            if (typeof updateXearnList === 'function') updateXearnList();
         }
-    </script>
+    });
 
-    <style>
-        body { font-family: 'Segoe UI', Roboto, sans-serif; background-color: #f3f4f6; transition: background-color 0.3s ease, color 0.3s ease; }
-        ::-webkit-scrollbar { width: 0px; background: transparent; }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; animation: fadeIn 0.3s ease-in-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .bottom-nav-item { color: #9ca3af; transition: all 0.2s; } 
-        .bottom-nav-item.active { color: #2563eb; transform: translateY(-3px); }
-        .bottom-nav-item.active-xearn { color: #E50914; transform: translateY(-3px); }
-        .wallet-tab.active { background-color: white; color: #1f2937; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-        .wallet-tab { color: rgba(255,255,255,0.7); }
-        .card-click { transition: transform 0.1s, box-shadow 0.1s; cursor: pointer; }
-        .card-click:active { transform: scale(0.95); }
-        .bottom-sheet { transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    function setupRealtimeListeners() {
+        const base = db.collection('users').doc(currentUser.uid);
+        unsubs.push(base.collection('transactions').onSnapshot(function (snapshot) {
+            transactions = [];
+            snapshot.forEach(function (doc) { transactions.push(Object.assign({ id: doc.id }, doc.data())); });
+            transactions.sort(function (a, b) { return new Date(b.date) - new Date(a.date) || b.timestamp - a.timestamp; });
+            localStorage.setItem('finance_data', JSON.stringify(transactions));
+            updateFinanceDashboard();
+        }, function (err) { console.log('transactions listener:', err); }));
 
-        /* ========================================== */
-        /* DARK MODE STYLES */
-        /* ========================================== */
-        body.dark-mode, body.dark-mode main { background-color: #0f172a !important; color: #f1f5f9 !important; }
-        body.dark-mode .bg-white { background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important; }
-        body.dark-mode .bg-gray-50 { background-color: #0f172a !important; border-color: #334155 !important; color: #f1f5f9 !important; }
-        body.dark-mode .bg-gray-100 { background-color: #334155 !important; color: #e2e8f0 !important; border-color: #475569 !important; }
-        body.dark-mode .text-gray-800, body.dark-mode .text-gray-900, body.dark-mode .text-gray-700 { color: #f1f5f9 !important; }
-        body.dark-mode .text-gray-600, body.dark-mode .text-gray-500, body.dark-mode .text-gray-400 { color: #94a3b8 !important; }
-        body.dark-mode .border-gray-100, body.dark-mode .border-gray-200, body.dark-mode .border-gray-300, body.dark-mode .border-b, body.dark-mode .border-t { border-color: #334155 !important; }
-        body.dark-mode input, body.dark-mode select { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
-        body.dark-mode .wallet-tab.active { background-color: #334155 !important; color: #ffffff !important; }
-        body.dark-mode .bottom-nav-item { color: #64748b; }
-        body.dark-mode .bottom-nav-item.active { color: #60a5fa; }
-        body.dark-mode .bottom-nav-item.active-xearn { color: #f87171; }
-        
-        /* Dark Mode Colored Cards & Badges */
-        body.dark-mode .from-amber-50 { background: linear-gradient(to right, #3b2a10, #291d0a) !important; border-color: #78350f !important; }
-        body.dark-mode .text-amber-900, body.dark-mode .text-amber-800, body.dark-mode .text-amber-700 { color: #fcd34d !important; }
-        body.dark-mode .text-amber-900\/70 { color: #fde68a !important; }
-        body.dark-mode .bg-amber-50, body.dark-mode .bg-amber-50\/50 { background-color: rgba(245, 158, 11, 0.15) !important; border-color: rgba(245, 158, 11, 0.3) !important; color: #fcd34d !important; }
-        body.dark-mode .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.15) !important; border-color: rgba(16, 185, 129, 0.3) !important; color: #6ee7b7 !important; }
-        body.dark-mode .bg-red-50, body.dark-mode .bg-red-50\/70, body.dark-mode .bg-red-50\/10 { background-color: rgba(239, 68, 68, 0.12) !important; border-color: rgba(239, 68, 68, 0.25) !important; }
-        body.dark-mode .text-red-800, body.dark-mode .text-red-600 { color: #fca5a5 !important; }
-        body.dark-mode .bg-blue-50, body.dark-mode .bg-blue-100 { background-color: rgba(59, 130, 246, 0.15) !important; border-color: rgba(59, 130, 246, 0.3) !important; color: #93c5fd !important; }
-        body.dark-mode .bg-purple-50 { background-color: rgba(168, 85, 247, 0.15) !important; border-color: rgba(168, 85, 247, 0.3) !important; color: #d8b4fe !important; }
+        unsubs.push(base.collection('assets').doc('gold').onSnapshot(function (doc) {
+            if (doc.exists && doc.data().kyatthar !== undefined) {
+                goldKyatthar = parseFloat(doc.data().kyatthar) || 0;
+                localStorage.setItem('gold_savings', goldKyatthar);
+                updateFinanceDashboard();
+            }
+        }, function (err) { console.log('gold listener:', err); }));
 
-        /* ---- Native app feel ---- */
-        html, body { overscroll-behavior: none; }
-        body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
-        input, textarea, select { -webkit-user-select: text; user-select: text; }
-        button { touch-action: manipulation; }
-        main { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-        #main-header { padding-top: calc(env(safe-area-inset-top, 0px) + 1.25rem); }
-        nav { padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); }
-        #auth-card { max-height: 92dvh; overflow-y: auto; }
-    </style>
+        unsubs.push(base.collection('xearn_earnings').onSnapshot(function (snapshot) {
+            xearnData = [];
+            snapshot.forEach(function (doc) { xearnData.push(Object.assign({ id: doc.id }, doc.data())); });
+            xearnData.sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+            updateXearnList();
+        }, function (err) { console.log('xearn listener:', err); }));
+    }
+</script>
+
+<style>
+:root {
+    --bg: #F2F4F9; --surface: #FFFFFF; --surface2: #F6F8FC; --ink: #0D1326; --mute: #68718F; --line: #E3E8F2;
+    --pos: #0B9B6B; --neg: #DE4458; --pos-bg: rgba(11,155,107,.12); --neg-bg: rgba(222,68,88,.11);
+    --gold1: #8F5F12; --gold2: #C99530; --gold3: #E9C467;
+    --gold-fill: linear-gradient(135deg, #F6DE9A 0%, #E0B24E 52%, #C28A27 100%);
+    --gold-soft: rgba(201,149,48,.14); --gold-line: rgba(201,149,48,.38);
+    --shadow: 0 12px 30px -14px rgba(13,19,38,.22); --glass: rgba(255,255,255,.84);
+    color-scheme: light;
+}
+body.dark-mode {
+    --bg: #080D1B; --surface: #111832; --surface2: #172041; --ink: #EDF0FA; --mute: #8B94B5; --line: #222B50;
+    --pos: #34D399; --neg: #FB7185; --pos-bg: rgba(52,211,153,.14); --neg-bg: rgba(251,113,133,.14);
+    --gold1: #E7C36A; --gold2: #F6DD94; --gold3: #C99530;
+    --gold-soft: rgba(231,195,106,.13); --gold-line: rgba(231,195,106,.34);
+    --shadow: 0 16px 34px -16px rgba(0,0,0,.75); --glass: rgba(17,24,50,.80);
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overscroll-behavior: none; }
+body {
+    background: var(--bg); color: var(--ink); line-height: 1.55;
+    font-family: 'Outfit', 'Noto Sans Myanmar', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+    transition: background-color .3s ease, color .3s ease;
+}
+input, textarea, select { -webkit-user-select: text; user-select: text; font-family: inherit; }
+button { font-family: inherit; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; touch-action: manipulation; }
+img { display: block; }
+.hidden { display: none !important; }
+::-webkit-scrollbar { width: 0; height: 0; }
+:focus-visible { outline: 2px solid var(--gold2); outline-offset: 2px; }
+
+.app { height: 100dvh; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; position: relative; }
+
+/* ---------- top bar ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 10px; flex: none; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-logo { width: 40px; height: 40px; border-radius: 13px; box-shadow: 0 6px 16px -6px rgba(201,149,48,.55); flex: none; }
+.brand-title { font-weight: 700; font-size: 18px; line-height: 1.25; letter-spacing: -.01em; white-space: nowrap; }
+.brand-sub { font-size: 12px; color: var(--mute); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-actions { display: flex; gap: 8px; flex: none; }
+.ib { width: 40px; height: 40px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+    display: grid; place-items: center; position: relative; font-size: 15px; font-weight: 700; transition: transform .15s, background-color .3s, border-color .3s; }
+.ib:active { transform: scale(.9); }
+.ib .dot { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: #34D399; border: 2px solid var(--bg); }
+.ib.spin i { animation: spinOnce .5s ease; }
+@keyframes spinOnce { from { transform: rotate(-120deg) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- main + tabs ---------- */
+main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; padding: 6px 16px calc(104px + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.tab-content.play .rise { animation: rise .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+
+/* ---------- dock ---------- */
+.dock { position: absolute; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); height: 66px; z-index: 40;
+    display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px; border-radius: 24px;
+    background: var(--glass); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border: 1px solid var(--line); box-shadow: var(--shadow); }
+.dock-ind { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 3); border-radius: 18px;
+    background: var(--gold-soft); border: 1px solid var(--gold-line); transition: transform .42s cubic-bezier(.3,1.35,.5,1); }
+.dock-item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: var(--mute); transition: color .25s; }
+.dock-item i { font-size: 18px; transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+.dock-item span { font-size: 11px; font-weight: 600; line-height: 1.3; }
+.dock-item.on { color: var(--gold1); }
+.dock-item.on i { transform: translateY(-1px) scale(1.12); }
+
+/* ---------- hero ---------- */
+.hero { position: relative; overflow: hidden; border-radius: 28px; padding: 22px 20px 18px; color: #F4F6FF;
+    background: radial-gradient(120% 90% at 100% 0%, rgba(242,185,59,.30), transparent 58%), linear-gradient(150deg, #1A2350 0%, #0E1531 55%, #090E22 100%);
+    border: 1px solid rgba(255,255,255,.09); box-shadow: 0 24px 40px -24px rgba(9,14,34,.85); }
+.hero::after { content: ""; position: absolute; right: -64px; bottom: -78px; width: 220px; height: 220px; border-radius: 50%;
+    border: 1px solid rgba(243,217,139,.20); box-shadow: 0 0 0 30px rgba(243,217,139,.04), 0 0 0 60px rgba(243,217,139,.03); pointer-events: none; }
+.hero > * { position: relative; z-index: 1; }
+.hero-label { font-size: 13px; color: #AEB7DA; display: flex; align-items: center; gap: 8px; }
+.hero-amt { font-size: 40px; font-weight: 800; letter-spacing: -.025em; line-height: 1.2; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+.hero-amt small { font-size: 16px; font-weight: 600; color: #EBC565; margin-left: 6px; letter-spacing: 0; }
+.hero-sub { font-size: 18px; font-weight: 700; color: #EBC565; font-variant-numeric: tabular-nums; }
+.hero-note { font-size: 12px; color: #8F99C2; margin-top: 2px; }
+.hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.stat { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); min-width: 0; }
+.stat .ic { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; font-size: 13px; flex: none; }
+.stat .ic.in { background: rgba(52,211,153,.18); color: #34D399; }
+.stat .ic.out { background: rgba(251,113,133,.18); color: #FB7185; }
+.stat small { display: block; font-size: 11.5px; color: #9AA4CC; line-height: 1.4; }
+.stat b { font-size: 14px; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+
+/* ---------- quick actions ---------- */
+.qa-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 12px; }
+.qa { height: 54px; border-radius: 18px; display: flex; align-items: center; justify-content: center; gap: 9px; font-weight: 700; font-size: 14px;
+    border: 1px solid transparent; transition: transform .15s, filter .2s; }
+.qa:active { transform: scale(.96); }
+.qa i { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font-size: 12px; }
+.qa.in { background: var(--pos-bg); color: var(--pos); border-color: color-mix(in srgb, var(--pos) 30%, transparent); }
+.qa.in i { background: var(--pos); color: #04281C; }
+.qa.out { background: var(--neg-bg); color: var(--neg); border-color: color-mix(in srgb, var(--neg) 30%, transparent); }
+.qa.out i { background: var(--neg); color: #2A0710; }
+
+/* ---------- cards / rows ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 16px; margin-bottom: 12px; transition: background-color .3s, border-color .3s; }
+.card-title { font-weight: 700; font-size: 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.card-title i { color: var(--gold1); }
+.sec-title { font-size: 15px; font-weight: 700; margin: 20px 4px 10px; display: flex; align-items: center; justify-content: space-between; }
+
+.gold-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--gold-line);
+    position: relative; overflow: hidden; width: 100%; text-align: left; transition: transform .15s; }
+.gold-card::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, var(--gold-soft), transparent 60%); pointer-events: none; }
+.gold-card:active { transform: scale(.98); }
+.gold-card > * { position: relative; }
+.gold-ic { width: 46px; height: 46px; border-radius: 15px; background: var(--gold-fill); color: #3A2705; display: grid; place-items: center; font-size: 19px; flex: none; box-shadow: 0 8px 18px -8px rgba(201,149,48,.8); }
+.gold-main { flex: 1; min-width: 0; }
+.gold-main small { color: var(--mute); font-size: 12px; display: block; line-height: 1.5; }
+.gold-main b { font-size: 17px; font-weight: 800; }
+.gold-main span { font-size: 13px; font-weight: 700; color: var(--gold1); margin-left: 8px; }
+
+.grp { font-size: 12.5px; color: var(--mute); font-weight: 600; margin: 16px 4px 8px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; margin-bottom: 8px; transition: background-color .3s, border-color .3s; }
+.chip { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; font-size: 16px; flex: none;
+    background: rgba(var(--rgb), .15); color: rgb(var(--rgb)); }
+.row-main { flex: 1; min-width: 0; }
+.row-title { font-weight: 600; font-size: 14.5px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-meta { font-size: 11.5px; color: var(--mute); line-height: 1.5; }
+.row-end { text-align: right; flex: none; }
+.row-amt { font-weight: 700; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.row-amt.pos { color: var(--pos); } .row-amt.neg { color: var(--neg); }
+.row-acts { display: flex; justify-content: flex-end; gap: 2px; margin-top: 2px; }
+.mini { width: 28px; height: 26px; border-radius: 8px; color: var(--mute); font-size: 12px; display: grid; place-items: center; }
+.mini:active { background: var(--surface2); }
+.empty { text-align: center; padding: 34px 20px; color: var(--mute); font-size: 13.5px; border: 1px dashed var(--line); border-radius: 22px; }
+.empty i { font-size: 30px; color: var(--gold2); opacity: .8; display: block; margin-bottom: 10px; }
+
+/* ---------- forms / buttons ---------- */
+.input { width: 100%; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); border-radius: 14px; padding: 13px 14px; font-size: 14.5px; outline: none;
+    transition: border-color .2s, box-shadow .2s, background-color .3s; }
+.input:focus { border-color: var(--gold2); box-shadow: 0 0 0 3px rgba(224,178,78,.2); }
+.input::placeholder { color: var(--mute); opacity: .8; }
+.field { position: relative; }
+.field > i.lead { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--mute); font-size: 14px; pointer-events: none; }
+.field .input.pad { padding-left: 40px; }
+.field .eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; color: var(--mute); }
+.lbl { display: block; font-size: 12.5px; font-weight: 600; color: var(--mute); margin: 0 0 6px 2px; }
+.stack > * + * { margin-top: 12px; }
+
+.btn-gold { width: 100%; border-radius: 16px; padding: 15px 16px; font-weight: 700; font-size: 15px; color: #1D1405; background: var(--gold-fill);
+    box-shadow: 0 12px 24px -12px rgba(214,165,60,.8); display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .15s, filter .2s, opacity .2s; }
+.btn-gold:active { transform: scale(.97); }
+.btn-gold:disabled { opacity: .65; }
+.btn-gold[data-ok="1"] { background: linear-gradient(135deg, #5EE4B0, #10B981); color: #032016; box-shadow: 0 12px 24px -12px rgba(16,185,129,.8); }
+.btn-soft { width: 100%; border-radius: 16px; padding: 14px; font-weight: 700; font-size: 14px; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); }
+.btn-soft:active { transform: scale(.97); }
+.btn-danger { width: 100%; border-radius: 16px; padding: 14px; font-weight: 700; font-size: 14px; background: var(--neg); color: #fff; }
+.btn-danger:active { transform: scale(.97); }
+.link-btn { width: 100%; text-align: center; font-size: 13px; font-weight: 700; color: var(--gold1); padding: 6px 0; }
+
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 15px; background: var(--surface2); border: 1px solid var(--line); }
+.seg button { flex: 1; padding: 10px 6px; border-radius: 11px; font-weight: 600; font-size: 13.5px; color: var(--mute); transition: all .22s; display: flex; align-items: center; justify-content: center; gap: 7px; line-height: 1.4; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 3px 10px -3px rgba(0,0,0,.25); }
+.seg button.on.inc { color: var(--pos); } .seg button.on.exp { color: var(--neg); }
+
+.msg { font-size: 12.5px; font-weight: 600; border-radius: 12px; padding: 10px 12px; border: 1px solid; line-height: 1.6; }
+.msg.err { background: var(--neg-bg); color: var(--neg); border-color: color-mix(in srgb, var(--neg) 35%, transparent); }
+.msg.ok { background: var(--pos-bg); color: var(--pos); border-color: color-mix(in srgb, var(--pos) 35%, transparent); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.cat-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 600; line-height: 1.4;
+    background: rgba(var(--rgb), .12); color: rgb(var(--rgb)); border: 1px solid rgba(var(--rgb), .25); transition: transform .12s; }
+.cat-chip:active { transform: scale(.94); }
+
+/* ---------- modals ---------- */
+.modal { position: fixed; inset: 0; z-index: 90; display: none; background: rgba(4,7,18,.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .24s; }
+.modal.open { display: flex; }
+.modal.show { opacity: 1; }
+.modal.confirm { z-index: 120; }
+.modal.center { align-items: center; justify-content: center; padding: 20px; }
+.modal.sheet { align-items: flex-end; justify-content: center; }
+.panel { background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); width: 100%; max-width: 420px; max-height: 92dvh; overflow-y: auto; position: relative;
+    transition: transform .34s cubic-bezier(.2,.9,.25,1), opacity .24s; }
+.modal.center .panel { border-radius: 30px; transform: scale(.94) translateY(10px); opacity: 0; }
+.modal.center.show .panel { transform: none; opacity: 1; }
+.modal.sheet .panel { border-radius: 30px 30px 0 0; transform: translateY(100%); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
+.modal.sheet.show .panel { transform: none; }
+.grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 10px auto 2px; }
+.panel-pad { padding: 18px 20px 22px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.panel-head h3 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.4; }
+.x-btn { width: 34px; height: 34px; border-radius: 11px; background: var(--surface2); color: var(--mute); display: grid; place-items: center; }
+.amount-wrap { position: relative; }
+.amount-wrap .input { font-size: 26px; font-weight: 800; padding: 14px 52px 14px 16px; letter-spacing: -.01em; }
+.amount-wrap em { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-style: normal; font-weight: 700; color: var(--gold1); }
+
+.auth-head { padding: 30px 22px 22px; text-align: center; color: #F4F6FF; position: relative;
+    background: radial-gradient(110% 100% at 100% 0%, rgba(242,185,59,.28), transparent 60%), linear-gradient(150deg, #1A2350, #0E1531 60%, #090E22); }
+.auth-head img { width: 68px; height: 68px; border-radius: 22px; margin: 0 auto 12px; box-shadow: 0 14px 28px -10px rgba(0,0,0,.6); }
+.auth-head h3 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.4; }
+.auth-head p { margin: 6px 0 0; font-size: 12.5px; color: #B4BDE0; line-height: 1.7; }
+.auth-head .x-btn { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,.14); color: #fff; }
+.avatar { width: 68px; height: 68px; border-radius: 50%; margin: 0 auto 12px; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: #1D1405; background: var(--gold-fill); }
+
+.confirm-ic { width: 64px; height: 64px; border-radius: 22px; margin: 0 auto 14px; display: grid; place-items: center; font-size: 26px; background: var(--neg-bg); color: var(--neg); }
+
+/* ---------- settings ---------- */
+.acc-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: var(--surface2); border: 1px solid var(--line); text-align: left; transition: transform .15s; }
+.acc-row:active { transform: scale(.98); }
+.acc-av { width: 44px; height: 44px; border-radius: 50%; background: var(--gold-fill); color: #1D1405; display: grid; place-items: center; font-weight: 800; font-size: 17px; flex: none; }
+.acc-row b { display: block; font-size: 14px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-row small { display: block; font-size: 12px; color: var(--mute); line-height: 1.5; }
+.acc-row > div:nth-child(2) { flex: 1; min-width: 0; }
+.acc-row > i { color: var(--mute); font-size: 12px; }
+
+/* ---------- xearn ---------- */
+.datebar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.datebar .pill { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 46px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.datebar .pill i { color: var(--gold1); }
+.datebar input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--ink); font-weight: 600; font-size: 14px; }
+.datebar .ib { width: 46px; height: 46px; border-radius: 16px; color: var(--gold1); }
+.rate-chip { display: inline-block; margin-top: 6px; font-size: 11.5px; color: #C9D0EE; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); border-radius: 999px; padding: 2px 10px; }
+.mx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.mx span { display: block; font-size: 11.5px; color: var(--mute); line-height: 1.5; }
+.mx b { display: block; font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.hero .mx { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.12); }
+.hero .mx span { color: #9AA4CC; }
+.net { position: relative; overflow: hidden; }
+.net::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: var(--nc); }
+.net-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-left: 6px; }
+.net-name { font-weight: 700; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+.net-name i { width: 9px; height: 9px; border-radius: 50%; background: var(--nc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--nc) 22%, transparent); }
+.net-note { display: block; font-size: 11.5px; color: var(--mute); line-height: 1.5; margin-top: 1px; padding-left: 17px; }
+.net-rev { text-align: right; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+.net-rev span { display: block; font-size: 11.5px; font-weight: 600; color: var(--mute); }
+.hist-sum { display: flex; align-items: center; justify-content: space-between; }
+.hist-d { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.hist-line { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mute); }
+.hist-line b { color: var(--ink); font-weight: 600; }
+
+/* ---------- toast / install ---------- */
+.toast { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%; transform: translate(-50%, -110px); opacity: 0; z-index: 200;
+    display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 16px; font-size: 13px; font-weight: 600; line-height: 1.5; max-width: calc(100% - 32px);
+    color: #F4F6FF; background: rgba(14,21,49,.96); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 16px 32px -12px rgba(0,0,0,.6);
+    transition: transform .4s cubic-bezier(.2,1.1,.3,1), opacity .3s; pointer-events: none; }
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+.toast i { color: #EBC565; }
+.install { position: fixed; top: 0; left: 0; right: 0; z-index: 150; transform: translateY(-110%); transition: transform .5s; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; background: #0E1531; color: #F4F6FF; border-bottom: 1px solid rgba(255,255,255,.1); }
+.install.show { transform: none; }
+.install img { width: 40px; height: 40px; border-radius: 12px; }
+.install .btn-i { background: var(--gold-fill); color: #1D1405; font-weight: 700; font-size: 12.5px; padding: 8px 16px; border-radius: 999px; }
+
+/* ---------- developer credit ---------- */
+.credit { margin-top: auto; padding: 34px 0 6px; text-align: center; }
+.credit-line { display: block; height: 1px; width: 0; margin: 0 auto 14px; background: linear-gradient(90deg, transparent, var(--gold2), transparent); }
+.credit-by { margin: 0; font-size: 11.5px; letter-spacing: .22em; color: var(--mute); opacity: 0; line-height: 1.6; }
+.credit-name { margin: 0; font-family: 'Dancing Script', 'Brush Script MT', cursive; font-size: 34px; font-weight: 700; line-height: 1.25;
+    background: linear-gradient(100deg, var(--gold1) 0%, var(--gold3) 28%, #FFF3C4 46%, var(--gold3) 60%, var(--gold1) 100%); background-size: 240% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; clip-path: inset(0 100% 0 0); }
+.credit.go .credit-line { animation: lineGrow 1s .1s cubic-bezier(.2,.8,.2,1) forwards; }
+.credit.go .credit-by { animation: byIn 1s .3s ease forwards; }
+.credit.go .credit-name { animation: write 1.3s .6s cubic-bezier(.65,0,.35,1) forwards, shimmer 5s 2s ease-in-out infinite; }
+@keyframes lineGrow { to { width: 96px; } }
+@keyframes byIn { from { opacity: 0; letter-spacing: .5em; } to { opacity: .9; letter-spacing: .22em; } }
+@keyframes write { to { clip-path: inset(0 0 0 0); } }
+@keyframes shimmer { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+    .credit-name { clip-path: none; } .credit-by { opacity: .9; } .credit-line { width: 96px; }
+}
+</style>
 </head>
-<body class="h-[100dvh] flex flex-col overflow-hidden text-gray-800">
+<body>
 
-    <!-- Custom Modern Toast Notification -->
-    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[110] bg-gray-900/90 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 transform -translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-        <i id="toast-icon" class="fa-solid fa-circle-info text-blue-400 text-sm"></i>
-        <span id="toast-msg">Notification</span>
+<div id="toast" class="toast"><i id="toast-icon" class="fa-solid fa-circle-info"></i><span id="toast-msg"></span></div>
+
+<div id="install-prompt" class="install">
+    <div style="display:flex;align-items:center;gap:12px;min-width:0">
+        <img src="icon-192.png" alt="">
+        <div><b style="font-size:14px">Finance Tracker</b><div style="font-size:12px;color:#9AA4CC">Install app for better experience</div></div>
     </div>
+    <div style="display:flex;align-items:center;gap:6px">
+        <button id="btn-install" class="btn-i">Install</button>
+        <button onclick="closeInstallPrompt()" aria-label="Close" style="width:34px;height:34px;color:#9AA4CC"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+</div>
 
-    <!-- App Install Banner -->
-    <div id="install-prompt" class="fixed top-0 left-0 right-0 bg-blue-600 text-white p-3 flex justify-between items-center z-[100] transform -translate-y-full transition-transform duration-500 shadow-lg">
-        <div class="flex items-center gap-3">
-            <img src="https://xsuboo.com/wp-content/uploads/2026/10/1791264371209.webp" class="w-10 h-10 rounded-xl shadow-sm object-cover bg-white">
-            <div>
-                <h4 class="font-bold text-sm" data-i18n="app_title">Finance Tracker</h4>
-                <p class="text-xs text-blue-100">Install app for better experience</p>
+<div class="app">
+    <header class="topbar" id="main-header">
+        <div class="brand">
+            <img class="brand-logo" src="icon-192.png" alt="">
+            <div style="min-width:0">
+                <div class="brand-title" id="app-title">Finance Tracker</div>
+                <div class="brand-sub" id="app-sub"></div>
             </div>
         </div>
-        <div class="flex items-center gap-2">
-            <button id="btn-install" class="bg-white text-blue-600 px-4 py-1.5 rounded-full font-bold text-xs shadow-md active:scale-95 transition">Install</button>
-            <button onclick="closeInstallPrompt()" class="text-blue-200 hover:text-white p-2"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-    </div>
-
-    <header id="main-header" class="bg-blue-600 text-white pt-5 pb-3 px-5 shadow-md shrink-0 transition-colors duration-300">
-        <div class="flex justify-between items-center">
-            <h1 id="app-title" class="text-2xl font-bold tracking-wide" style="font-family: 'Outfit', sans-serif;" data-i18n="app_title">Finance Tracker</h1>
-            <div class="flex items-center gap-4">
-                <button onclick="toggleTheme()" class="text-xl w-8 h-8 rounded-full bg-white/15 flex items-center justify-center active:scale-90 transition">
-                    <i id="header-theme-icon" class="fa-solid fa-moon text-sm"></i>
-                </button>
-                <button onclick="openAuthModal()" id="header-user-btn" aria-label="Account" class="relative w-8 h-8 rounded-full bg-white/15 flex items-center justify-center active:scale-90 transition">
-                    <span id="header-user-icon" class="text-sm font-bold"><i class="fa-solid fa-user text-sm"></i></span>
-                    <span id="header-user-dot" class="hidden absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white"></span>
-                </button>
-            </div>
+        <div class="top-actions">
+            <button class="ib" id="theme-btn" onclick="toggleTheme()" aria-label="Theme"><i id="header-theme-icon" class="fa-solid fa-moon"></i></button>
+            <button class="ib" id="header-user-btn" onclick="openAuthModal()" aria-label="Account">
+                <span id="header-user-icon"><i class="fa-solid fa-user"></i></span>
+                <span id="header-user-dot" class="dot hidden"></span>
+            </button>
         </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto relative bg-gray-50 pb-20">
-        
-        <!-- 1. FINANCE TAB -->
-        <div id="view-finance" class="tab-content active p-4">
+    <main id="main">
+        <!-- FINANCE -->
+        <section id="view-finance" class="tab-content active play">
             <div id="dashboard-cards"></div>
+            <div class="sec-title rise" style="--i:4"><span data-i18n="records">မှတ်တမ်းများ</span></div>
+            <div id="history-list"></div>
+        </section>
 
-            <div class="mt-8">
-                <div class="flex justify-between items-end mb-4 px-1">
-                    <h3 class="font-bold text-gray-800 text-lg" data-i18n="records">မှတ်တမ်းများ</h3>
-                    <button onclick="openAddModal('income')" class="text-sm bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg font-bold active:bg-blue-200 transition shadow-sm">
-                        <i class="fa-solid fa-plus mr-1"></i> <span data-i18n="add_new">အသစ်သွင်းမည်</span>
-                    </button>
-                </div>
-                <div id="history-list" class="space-y-3 pb-8"></div>
-            </div>
-        </div>
+        <!-- XEARN -->
+        <section id="view-xearn" class="tab-content"></section>
 
-        <!-- 2. XEARN TAB -->
-        <div id="view-xearn" class="tab-content p-4">
-            <input type="date" id="xearn-date">
-        </div>
-
-        <!-- 3. SETTINGS TAB -->
-        <div id="view-settings" class="tab-content p-5">
-            <h2 class="text-2xl font-bold text-gray-800 mb-6" data-i18n="settings_title">Settings</h2>
-
-            <!-- Theme Section -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-5">
-                <h3 class="font-bold text-gray-700 mb-3"><i class="fa-solid fa-circle-half-stroke mr-2"></i><span data-i18n="theme_title">အပြင်အဆင် (Theme)</span></h3>
-                <div class="flex gap-2 bg-gray-50 p-1 rounded-xl">
-                    <button onclick="setTheme('light')" id="theme-light" class="flex-1 py-2 rounded-lg font-bold text-sm bg-white shadow-sm text-blue-600 transition-all flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-sun text-amber-500"></i> <span data-i18n="theme_light">အလင်း</span>
-                    </button>
-                    <button onclick="setTheme('dark')" id="theme-dark" class="flex-1 py-2 rounded-lg font-bold text-sm text-gray-500 hover:bg-gray-200 transition-all flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-moon text-indigo-400"></i> <span data-i18n="theme_dark">အမှောင်</span>
-                    </button>
+        <!-- SETTINGS -->
+        <section id="view-settings" class="tab-content">
+            <div class="card rise" style="--i:0">
+                <div class="card-title"><i class="fa-solid fa-circle-half-stroke"></i><span data-i18n="theme_title">အပြင်အဆင်</span></div>
+                <div class="seg">
+                    <button id="theme-light" onclick="setTheme('light')"><i class="fa-solid fa-sun"></i><span data-i18n="theme_light">အလင်း</span></button>
+                    <button id="theme-dark" onclick="setTheme('dark')"><i class="fa-solid fa-moon"></i><span data-i18n="theme_dark">အမှောင်</span></button>
                 </div>
             </div>
-
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-5">
-                <h3 class="font-bold text-gray-700 mb-3"><i class="fa-solid fa-language mr-2"></i><span data-i18n="lang_title">ဘာသာစကား (Language)</span></h3>
-                <div class="flex gap-2 bg-gray-50 p-1 rounded-xl">
-                    <button onclick="setLang('my')" id="lang-my" class="flex-1 py-2 rounded-lg font-bold text-sm bg-white shadow-sm text-blue-600 transition-all">မြန်မာ</button>
-                    <button onclick="setLang('en')" id="lang-en" class="flex-1 py-2 rounded-lg font-bold text-sm text-gray-500 hover:bg-gray-200 transition-all">English</button>
+            <div class="card rise" style="--i:1">
+                <div class="card-title"><i class="fa-solid fa-language"></i><span data-i18n="lang_title">ဘာသာစကား</span></div>
+                <div class="seg">
+                    <button id="lang-my" onclick="setLang('my')">မြန်မာ</button>
+                    <button id="lang-en" onclick="setLang('en')">English</button>
                 </div>
             </div>
-
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-5">
-                <h3 class="font-bold text-gray-700 mb-3"><i class="fa-solid fa-user-circle mr-2"></i><span data-i18n="account">အကောင့်</span></h3>
-                <button onclick="openAuthModal()" class="w-full flex items-center gap-3 bg-gray-50 border border-gray-100 p-3 rounded-xl text-left active:scale-95 transition">
-                    <div id="acc-avatar" class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold shrink-0"><i class="fa-solid fa-user"></i></div>
-                    <div class="flex-1 overflow-hidden">
-                        <p id="acc-title" class="font-bold text-sm text-gray-800 truncate" data-at="acc_login">အကောင့်ဝင်ရန်</p>
-                        <p id="acc-sub" class="text-xs text-gray-500 truncate" data-at="acc_hint"></p>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+            <div class="card rise" style="--i:2">
+                <div class="card-title"><i class="fa-solid fa-user-shield"></i><span data-i18n="account">အကောင့်</span></div>
+                <button class="acc-row" onclick="openAuthModal()">
+                    <div class="acc-av" id="acc-avatar"><i class="fa-solid fa-user"></i></div>
+                    <div><b id="acc-title" data-at="acc_login">အကောင့်ဝင်ရန်</b><small id="acc-sub" data-at="acc_hint"></small></div>
+                    <i class="fa-solid fa-chevron-right"></i>
                 </button>
             </div>
-
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-8">
-                <h3 class="font-bold text-gray-700 mb-3"><i class="fa-solid fa-key mr-2"></i><span data-i18n="api_keys">Xearn API Keys</span></h3>
-                <div class="space-y-3">
-                    <input type="password" id="api-as" placeholder="Adsterra Token" class="w-full p-3 border border-gray-200 rounded-xl text-sm outline-none bg-gray-50">
-                    <input type="password" id="api-oc" placeholder="Onclicka Token" class="w-full p-3 border border-gray-200 rounded-xl text-sm outline-none bg-gray-50">
-                    <input type="password" id="api-cd" placeholder="Clickadilla Token" class="w-full p-3 border border-gray-200 rounded-xl text-sm outline-none bg-gray-50">
+            <div class="card rise" style="--i:3">
+                <div class="card-title"><i class="fa-solid fa-key"></i><span data-i18n="api_keys">Xearn API Keys</span></div>
+                <div class="stack">
+                    <input type="password" id="api-as" class="input" placeholder="Adsterra Token" autocomplete="off">
+                    <input type="password" id="api-oc" class="input" placeholder="Onclicka Token" autocomplete="off">
+                    <input type="password" id="api-cd" class="input" placeholder="Clickadilla Token" autocomplete="off">
+                    <button class="btn-gold" onclick="saveApiKeys()"><i class="fa-solid fa-floppy-disk"></i><span data-i18n="save_keys">Keys သိမ်းမည်</span></button>
                 </div>
-                <button onclick="saveApiKeys()" class="w-full bg-gray-800 text-white mt-4 py-3 rounded-xl font-bold shadow-md text-sm" data-i18n="save_keys">Save Keys</button>
             </div>
-        </div>
+        </section>
+
+        <footer class="credit go" id="credit">
+            <span class="credit-line"></span>
+            <p class="credit-by">Developer By</p>
+            <p class="credit-name">Xsuboo</p>
+        </footer>
     </main>
 
-    <!-- Bottom Navigation -->
-    <nav class="bg-white border-t border-gray-200 flex justify-around items-center pt-2 pb-3 shrink-0 z-40 relative shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-        <button onclick="switchTab('finance')" id="nav-finance" class="bottom-nav-item active flex flex-col items-center w-24 py-1">
-            <i class="fa-solid fa-wallet text-xl mb-1"></i>
-            <span class="text-[10px] font-bold" data-i18n="nav_finance">Finance</span>
-        </button>
-        <button onclick="switchTab('xearn')" id="nav-xearn" class="bottom-nav-item flex flex-col items-center w-24 py-1">
-            <i class="fa-solid fa-chart-pie text-xl mb-1"></i>
-            <span class="text-[10px] font-bold" data-i18n="nav_xearn">Xearn</span>
-        </button>
-        <button onclick="switchTab('settings')" id="nav-settings" class="bottom-nav-item flex flex-col items-center w-24 py-1">
-            <i class="fa-solid fa-gear text-xl mb-1"></i>
-            <span class="text-[10px] font-bold" data-i18n="nav_settings">Settings</span>
-        </button>
+    <nav class="dock">
+        <span class="dock-ind" id="dock-ind"></span>
+        <button class="dock-item on" id="nav-finance" onclick="switchTab('finance')"><i class="fa-solid fa-wallet"></i><span data-i18n="nav_finance">Finance</span></button>
+        <button class="dock-item" id="nav-xearn" onclick="switchTab('xearn')"><i class="fa-solid fa-chart-pie"></i><span data-i18n="nav_xearn">Xearn</span></button>
+        <button class="dock-item" id="nav-settings" onclick="switchTab('settings')"><i class="fa-solid fa-gear"></i><span data-i18n="nav_settings">Settings</span></button>
     </nav>
+</div>
 
-    <!-- ========================================== -->
-    <!-- MODALS -->
-    <!-- ========================================== -->
-
-    <!-- 0. Auth Modal -->
-    <div id="modal-auth" class="fixed inset-0 bg-black/60 z-[90] hidden items-center justify-center p-5 backdrop-blur-sm" onclick="if(event.target===this)closeAuthModal()">
-        <div id="auth-card" class="bg-white rounded-3xl w-full max-w-sm shadow-2xl relative transform scale-95 opacity-0 transition-all duration-200">
-            <div class="bg-gradient-to-br from-blue-600 to-indigo-600 px-6 pt-8 pb-6 text-center text-white rounded-t-3xl relative">
-                <button type="button" onclick="closeAuthModal()" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center active:scale-90 transition"><i class="fa-solid fa-xmark"></i></button>
-                <img src="https://xsuboo.com/wp-content/uploads/2026/10/1791264371209.webp" alt="" class="w-16 h-16 rounded-2xl mx-auto shadow-lg bg-white object-cover mb-3">
-                <h3 class="text-lg font-bold">Finance Tracker</h3>
-                <p id="auth-sub" class="text-xs text-white/80 mt-1 leading-relaxed" data-i18n="login_desc"></p>
+<!-- ===== Add / edit entry ===== -->
+<div id="modal-add-tx" class="modal sheet" onclick="if(event.target===this)closeAddModal()">
+    <div class="panel">
+        <div class="grab"></div>
+        <div class="panel-pad">
+            <div class="panel-head">
+                <h3 id="modal-title" data-i18n="modal_add_title">စာရင်းအသစ်သွင်းရန်</h3>
+                <button type="button" class="x-btn" onclick="closeAddModal()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
             </div>
-
-            <div id="auth-form-view" class="p-6">
-                <div class="flex bg-gray-100 p-1 rounded-xl mb-4">
-                    <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-lg text-sm font-bold transition-all"><span data-at="login_tab">အကောင့်ဝင်မည်</span></button>
-                    <button type="button" id="auth-tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-2 rounded-lg text-sm font-bold transition-all"><span data-at="signup_tab">အကောင့်ဖွင့်မည်</span></button>
+            <form id="add-form" onsubmit="saveTransaction(event)" class="stack">
+                <input type="hidden" id="entry-id">
+                <input type="hidden" id="entry-type" value="income">
+                <div class="seg">
+                    <button type="button" id="seg-income" class="inc" onclick="setEntryType('income')"><i class="fa-solid fa-arrow-trend-up"></i><span data-i18n="income">ဝင်ငွေ</span></button>
+                    <button type="button" id="seg-expense" class="exp" onclick="setEntryType('expense')"><i class="fa-solid fa-arrow-trend-down"></i><span data-i18n="expense">ထွက်ငွေ</span></button>
                 </div>
-                <form id="auth-form" onsubmit="submitAuth(event)" novalidate class="space-y-3">
-                    <div class="relative">
-                        <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                        <input type="email" id="auth-email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" data-atp="email" placeholder="Email" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500">
-                    </div>
-                    <div class="relative">
-                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                        <input type="password" id="auth-pass" autocomplete="current-password" data-atp="pass" placeholder="Password" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 pl-10 pr-11 text-sm outline-none focus:border-blue-500">
-                        <button type="button" onclick="togglePass('auth-pass', this)" aria-label="Show password" class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 text-gray-400"><i class="fa-regular fa-eye"></i></button>
-                    </div>
-                    <div id="auth-confirm-wrap" class="relative hidden">
-                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                        <input type="password" id="auth-pass2" autocomplete="new-password" data-atp="pass2" placeholder="Password ထပ်ရိုက်ပါ" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 pl-10 pr-11 text-sm outline-none focus:border-blue-500">
-                        <button type="button" onclick="togglePass('auth-pass2', this)" aria-label="Show password" class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 text-gray-400"><i class="fa-regular fa-eye"></i></button>
-                    </div>
-                    <div id="auth-msg" class="hidden text-xs font-semibold rounded-xl px-3 py-2.5 border leading-relaxed" role="alert"></div>
-                    <button type="submit" id="auth-submit" class="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold shadow-md active:scale-95 transition text-sm flex justify-center items-center gap-2">
-                        <i id="auth-submit-icon" class="fa-solid fa-right-to-bracket"></i> <span id="auth-submit-text" data-at="login_btn">အကောင့်ဝင်မည်</span>
-                    </button>
-                    <button type="button" id="auth-forgot" onclick="resetPassword()" class="w-full text-center text-xs font-bold text-blue-600 py-1"><span data-at="forgot">Password မေ့နေလား?</span></button>
-                </form>
-            </div>
-
-            <div id="auth-account-view" class="hidden p-6 text-center">
-                <div id="auth-avatar" class="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-2xl font-extrabold mx-auto mb-3"></div>
-                <p class="text-xs text-gray-400" data-at="logged_as">ဝင်ထားသော Email</p>
-                <p id="auth-account-email" class="font-bold text-gray-800 text-sm break-all mb-2"></p>
-                <p class="text-xs text-emerald-600 font-semibold mb-5"><i class="fa-solid fa-cloud-arrow-up mr-1"></i><span data-at="synced">Cloud တွင် သိမ်းဆည်းနေပါသည်</span></p>
-                <button type="button" onclick="signOutUser()" class="w-full bg-red-50 text-red-600 border border-red-200 py-3 rounded-xl font-bold text-sm active:scale-95 transition"><i class="fa-solid fa-right-from-bracket mr-2"></i><span data-at="logout">အကောင့်ထွက်မည်</span></button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 1. Add Transaction Modal -->
-    <div id="modal-add-tx" class="fixed inset-0 bg-black/60 z-[60] hidden flex-col justify-end backdrop-blur-sm transition-opacity">
-        <div id="modal-add-content" class="bg-white rounded-t-3xl w-full max-w-md mx-auto shadow-2xl transform translate-y-full bottom-sheet max-h-[92vh] overflow-y-auto">
-            <div class="p-5 pb-8">
-                <div class="flex justify-between items-center mb-4 border-b pb-3">
-                    <h3 class="font-bold text-gray-800 text-lg" id="modal-title" data-i18n="modal_add_title">စာရင်းအသစ်သွင်းရန်</h3>
-                    <button type="button" onclick="closeAddModal()" class="text-gray-400 hover:text-gray-700 bg-gray-100 rounded-full w-8 h-8 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                <div>
+                    <label class="lbl" data-i18n="amount">ငွေပမာဏ</label>
+                    <div class="amount-wrap"><input type="number" id="entry-amount" class="input" inputmode="decimal" step="any" placeholder="0" required><em>Ks</em></div>
                 </div>
-                
-                <form id="add-form" onsubmit="saveTransaction(event)" class="space-y-4">
-                    <input type="hidden" id="entry-id">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="col-span-2 sm:col-span-1" id="type-container">
-                            <label class="block text-xs font-semibold text-gray-500 mb-1" data-i18n="type">အမျိုးအစား</label>
-                            <select id="entry-type" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 outline-none focus:border-blue-500 text-sm font-bold text-gray-700"></select>
-                        </div>
-                        <div id="currency-container" class="col-span-2 sm:col-span-1">
-                            <label class="block text-xs font-semibold text-gray-500 mb-1" data-i18n="currency">ငွေကြေး</label>
-                            <select id="entry-currency" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 outline-none focus:border-blue-500 text-sm font-bold text-blue-600">
-                                <option value="MMK">MMK (ကျပ်)</option>
-                                <option value="USD">USD (ဒေါ်လာ)</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="col-span-2">
-                            <label class="block text-xs font-semibold text-gray-500 mb-1" data-i18n="amount">ငွေပမာဏ</label>
-                            <input type="number" id="entry-amount" required step="any" placeholder="0" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 outline-none focus:border-blue-500 font-bold text-xl">
-                        </div>
-                        <div class="col-span-2">
-                            <label class="block text-xs font-semibold text-gray-500 mb-1" data-i18n="desc">အကြောင်းအရာ</label>
-                            <input type="text" id="entry-desc" required placeholder="..." class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 outline-none focus:border-blue-500 text-sm">
-                            
-                            <!-- Quick Categories -->
-                            <div id="quick-categories" class="hidden flex-wrap gap-2 mt-3">
-                                <button type="button" onclick="setDesc('cat_oway', 'အိုးဝေ', true)" class="bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs py-2 px-3 rounded-xl border border-amber-200 transition flex items-center gap-1.5 font-bold shadow-sm"><i class="fa-solid fa-taxi text-amber-500"></i> <span data-i18n="cat_oway">အိုးဝေ</span></button>
-                                <button type="button" onclick="setDesc('cat_betel', 'ကွမ်းဖိုး', true)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs py-2 px-3 rounded-xl border border-emerald-200 transition flex items-center gap-1.5 font-bold shadow-sm"><i class="fa-solid fa-leaf text-emerald-500"></i> <span data-i18n="cat_betel">ကွမ်းဖိုး</span></button>
-                                <button type="button" onclick="setDesc('cat_food', 'အစားအသောက်', false)" class="bg-gray-50 hover:bg-blue-50 text-gray-700 text-xs py-2 px-3 rounded-xl border border-gray-200 transition flex items-center gap-1.5"><i class="fa-solid fa-burger text-orange-500"></i> <span data-i18n="cat_food">အစားအသောက်</span></button>
-                                <button type="button" onclick="setDesc('cat_fam', 'မိသားစုထောက်ပံ့', false)" class="bg-gray-50 hover:bg-blue-50 text-gray-700 text-xs py-2 px-3 rounded-xl border border-gray-200 transition flex items-center gap-1.5"><i class="fa-solid fa-hands-holding-child text-blue-500"></i> <span data-i18n="cat_fam">မိသားစုထောက်ပံ့</span></button>
-                                <button type="button" onclick="setDesc('cat_don', 'အလှူအဒါန်း', false)" class="bg-gray-50 hover:bg-blue-50 text-gray-700 text-xs py-2 px-3 rounded-xl border border-gray-200 transition flex items-center gap-1.5"><i class="fa-solid fa-hand-holding-heart text-rose-500"></i> <span data-i18n="cat_don">အလှူအဒါန်း</span></button>
-                                <button type="button" onclick="setDesc('cat_sib', 'ညီညီမမုန့်ဖိုး', false)" class="bg-gray-50 hover:bg-blue-50 text-gray-700 text-xs py-2 px-3 rounded-xl border border-gray-200 transition flex items-center gap-1.5"><i class="fa-solid fa-children text-purple-500"></i> <span data-i18n="cat_sib">ညီညီမမုန့်ဖိုး</span></button>
-                                <button type="button" onclick="setDesc('cat_lend', 'သူများကိုချေးငွေ', false)" class="bg-gray-50 hover:bg-blue-50 text-gray-700 text-xs py-2 px-3 rounded-xl border border-gray-200 transition flex items-center gap-1.5"><i class="fa-solid fa-handshake-angle text-teal-500"></i> <span data-i18n="cat_lend">သူများကိုချေးငွေ</span></button>
-                                <button type="button" onclick="setDesc('cat_health', 'ကျန်းမာရေး', false)" class="bg-gray-50 hover:bg-blue-50 text-gray-700 text-xs py-2 px-3 rounded-xl border border-gray-200 transition flex items-center gap-1.5"><i class="fa-solid fa-notes-medical text-red-500"></i> <span data-i18n="cat_health">ကျန်းမာရေး</span></button>
-                                <button type="button" onclick="setDesc('cat_home', 'အိမ်အသုံး', false)" class="bg-gray-50 hover:bg-blue-50 text-gray-700 text-xs py-2 px-3 rounded-xl border border-gray-200 transition flex items-center gap-1.5"><i class="fa-solid fa-house text-indigo-500"></i> <span data-i18n="cat_home">အိမ်အသုံး</span></button>
-                                <button type="button" onclick="setDesc('cat_transport', 'သွားရေးလာရေး', false)" class="bg-gray-50 hover:bg-blue-50 text-gray-700 text-xs py-2 px-3 rounded-xl border border-gray-200 transition flex items-center gap-1.5"><i class="fa-solid fa-car-side text-yellow-500"></i> <span data-i18n="cat_transport">သွားရေးလာရေး</span></button>
-                                <button type="button" onclick="setDesc('cat_misc', 'ထွေထွေ', false)" class="bg-gray-50 hover:bg-blue-50 text-gray-700 text-xs py-2 px-3 rounded-xl border border-gray-200 transition flex items-center gap-1.5"><i class="fa-solid fa-layer-group text-gray-500"></i> <span data-i18n="cat_misc">ထွေထွေ</span></button>
-                            </div>
-
-                            <!-- Unpaid option (expenses only) -->
-                            <div id="unpaid-option-box" class="hidden mt-3 pt-3 border-t border-gray-100">
-                                <label class="inline-flex items-center cursor-pointer select-none bg-red-50/70 border border-red-200 px-3 py-2 rounded-xl w-full">
-                                    <input type="checkbox" id="entry-unpaid" class="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500">
-                                    <span class="ml-2 text-xs font-bold text-red-600"><i class="fa-solid fa-clock-rotate-left mr-1"></i> <span data-i18n="mark_unpaid">မပေးချေရသေး (အကြွေးမှတ်ထားမည်)</span></span>
-                                </label>
-                            </div>
-                        </div>
-                        <div class="col-span-2">
-                            <label class="block text-xs font-semibold text-gray-500 mb-1" data-i18n="date">ရက်စွဲ</label>
-                            <input type="date" id="entry-date" required class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 outline-none focus:border-blue-500 text-sm">
-                        </div>
-                    </div>
-                    <div class="pt-2">
-                        <button type="submit" id="btn-save-tx" class="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold shadow-md hover:bg-blue-700 active:scale-95 transition text-sm flex justify-center items-center">
-                            <i class="fa-solid fa-check mr-2" id="icon-save-tx"></i> <span id="btn-save-text" data-i18n="save_btn">အတည်ပြုမည်</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- 3. Gold Asset Savings Modal -->
-    <div id="modal-gold" class="fixed inset-0 bg-black/60 z-[60] hidden flex-col items-center justify-center p-5 backdrop-blur-sm">
-        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl relative border-t-4 border-amber-400">
-            <button onclick="closeGoldModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
-            <div class="w-12 h-12 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mb-3 text-2xl shadow-inner">
-                <i class="fa-solid fa-ring"></i>
-            </div>
-            <h3 class="text-lg font-bold mb-1 text-gray-800" data-i18n="gold_modal_title">ရွှေစုဆောင်းမှု မှတ်တမ်း</h3>
-            <p class="text-xs text-gray-500 mb-4" data-i18n="gold_modal_desc">လက်ရှိ စုဆောင်းထားသော စုစုပေါင်း ရွှေအလေးချိန် (ကျပ်သား) ကို ရိုက်ထည့်ပါ။ (၁ ကျပ်သား = သိန်း ၁၀၀ နှုန်းဖြင့် တွက်ချက်ပေးပါမည်)</p>
-            
-            <div class="relative mb-4">
-                <input type="number" id="gold-input" step="any" placeholder="ဥပမာ - 1.5" class="w-full bg-amber-50/50 border border-amber-200 rounded-xl p-3.5 pr-20 outline-none focus:border-amber-500 font-extrabold text-xl text-gray-800">
-                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded-md" data-i18n="kyatthar_unit">ကျပ်သား</span>
-            </div>
-            
-            <button onclick="saveGoldAsset()" class="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white py-3.5 rounded-xl font-bold shadow-md active:scale-95 transition flex justify-center items-center gap-2">
-                <i class="fa-solid fa-floppy-disk"></i> <span data-i18n="save_btn">အတည်ပြုမည်</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- 4. Custom Confirm / Action Modal -->
-    <div id="modal-confirm" class="fixed inset-0 bg-black/60 z-[80] hidden flex-col items-center justify-center p-5 backdrop-blur-sm transition-opacity">
-        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl relative text-center transform transition-all scale-95" id="modal-confirm-content">
-            <div class="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl" id="confirm-icon-box">
-                <i class="fa-solid fa-trash-can" id="confirm-icon"></i>
-            </div>
-            <h3 class="text-lg font-bold mb-2 text-gray-800" id="confirm-title">သေချာပါသလား?</h3>
-            <p class="text-sm text-gray-500 mb-6" id="confirm-desc">...</p>
-            <div class="flex gap-3">
-                <button onclick="closeConfirm()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-bold transition">မလုပ်တော့ပါ</button>
-                <button id="btn-confirm-action" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-bold shadow-md transition active:scale-95">အတည်ပြုမည်</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // Custom In-App Toast
-        let toastTimeout;
-        function showToast(msg, icon = 'fa-circle-info') {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-msg').innerText = msg;
-            document.getElementById('toast-icon').className = `fa-solid ${icon} text-sm text-blue-400`;
-            
-            clearTimeout(toastTimeout);
-            toast.classList.remove('-translate-y-20', 'opacity-0');
-            toast.classList.add('translate-y-0', 'opacity-100');
-            
-            toastTimeout = setTimeout(function() {
-                toast.classList.remove('translate-y-0', 'opacity-100');
-                toast.classList.add('-translate-y-20', 'opacity-0');
-            }, 2500);
-        }
-
-        // PWA Setup
-        let deferredPrompt;
-        window.addEventListener('beforeinstallprompt', function(e) {
-            e.preventDefault();
-            deferredPrompt = e;
-            setTimeout(function() { document.getElementById('install-prompt').classList.remove('-translate-y-full'); }, 1000);
-        });
-
-        document.getElementById('btn-install').addEventListener('click', async function() {
-            document.getElementById('install-prompt').classList.add('-translate-y-full');
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                await deferredPrompt.userChoice;
-                deferredPrompt = null;
-            }
-        });
-
-        function closeInstallPrompt() { document.getElementById('install-prompt').classList.add('-translate-y-full'); }
-
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js').catch(function(err) { console.log('SW setup info: ', err); });
-            });
-        }
-
-        // Dictionary
-        const i18n = {
-            'my': {
-                app_title: 'Finance Tracker', settings_title: 'Settings', tab_business: 'လုပ်ငန်း (Main)', tab_mini: 'ကိုယ်ပိုင် (Mini)',
-                transfer_btn: 'ကိုယ်ပိုင်အိတ်သို့ ငွေလွှဲမည်', balance: 'လက်ကျန်ငွေ (Balance)', income: 'ဝင်ငွေ (Income)', expense: 'ထွက်ငွေ (Expense)',
-                win: '2D+ (ပေါက်ငွေ)', loss: '2D- (ရှုံးငွေ)', 
-                capital: '2D စပေါ်ငွေ လက်ကျန် (Deposit)', cap_in: 'စပေါ်ငွေ သွင်းမည် (+)', cap_out: 'စပေါ်ငွေ ထုတ်မည် (-)',
-                gold_title: 'ရွှေစုဆောင်းမှု (ပိုင်ဆိုင်မှု)', kyatthar_unit: 'ကျပ်သား', gold_modal_title: 'ရွှေစုဆောင်းမှု မှတ်တမ်း',
-                gold_modal_desc: 'လက်ရှိ စုဆောင်းထားသော စုစုပေါင်း ရွှေအလေးချိန် (ကျပ်သား) ကို ရိုက်ထည့်ပါ။ (၁ ကျပ်သား = သိန်း ၁၀၀ နှုန်းဖြင့် တွက်ချက်ပေးပါမည်)',
-                mini_income: 'ဝင်ငွေ (ဘတ်ဂျက်)', mini_expense: 'အသုံးစရိတ် (Expense)', 
-                unpaid_label: 'မပေးချေရသေး', mark_unpaid: 'မပေးချေရသေး (အကြွေးမှတ်ထားမည်)', pay_now: 'ရှင်းမည်', unpaid_tab_title: 'မပေးချေရသေးသော အကြွေးစာရင်း',
-                records: 'မှတ်တမ်းများ', no_records: 'မှတ်တမ်းမရှိသေးပါ။', add_new: 'အသစ်သွင်းမည်',
-                theme_title: 'အပြင်အဆင် (Theme)', theme_light: 'အလင်း', theme_dark: 'အမှောင်',
-                lang_title: 'ဘာသာစကား (Language)', account: 'အကောင့်', login_desc: 'Cloud တွင် ဒေတာများ လုံခြုံစွာသိမ်းဆည်းရန် Email ဖြင့် အကောင့်ဝင်ပါ။',
-                api_keys: 'Xearn API Keys', save_keys: 'Save Keys', modal_add_title: 'စာရင်းအသစ်သွင်းရန်', modal_edit_title: 'မှတ်တမ်းပြင်ဆင်ရန်',
-                type: 'အမျိုးအစား', currency: 'ငွေကြေး', date: 'ရက်စွဲ', amount: 'ငွေပမာဏ', desc: 'အကြောင်းအရာ', save_btn: 'အတည်ပြုမည်',
-                update_btn: 'ပြင်ဆင်မည်', modal_transfer_title: 'ကိုယ်ပိုင်အိတ်သို့ ငွေလွှဲမည်', modal_transfer_desc: 'လုပ်ငန်းထဲမှ (ကျပ်ငွေ) ကို ကိုယ်ပိုင်အသုံးစရိတ်အဖြစ် သီးသန့်ရွှေ့ပြောင်းပါမည်။',
-                trans_btn: 'အတည်ပြု လွှဲမည်', save_xearn: 'မှတ်တမ်းသိမ်းမည်', xearn_history: 'Xearn မှတ်တမ်းများ (နောက်ဆုံး ၇ ရက်)', last_7_total: '၇ ရက်စာ စုစုပေါင်း', xearn_in: 'Xearn ဝင်ငွေ',
-                nav_finance: 'Finance', nav_xearn: 'Xearn', nav_settings: 'Settings', 
-                cat_oway: 'အိုးဝေ', cat_betel: 'ကွမ်းဖိုး', cat_fam: 'မိသားစုထောက်ပံ့', cat_don: 'အလှူအဒါန်း',
-                cat_sib: 'ညီညီမမုန့်ဖိုး', cat_lend: 'သူများကိုချေးငွေ', cat_food: 'အစားအသောက်', cat_health: 'ကျန်းမာရေး', cat_home: 'အိမ်အသုံး', cat_transport: 'သွားရေးလာရေး', cat_misc: 'ထွေထွေ'
-            },
-            'en': {
-                app_title: 'Finance Tracker', settings_title: 'Settings', tab_business: 'Business (Main)', tab_mini: 'Personal (Mini)',
-                transfer_btn: 'Transfer to Personal', balance: 'Balance', income: 'Income', expense: 'Expense',
-                win: '2D+ (Win)', loss: '2D- (Loss)', 
-                capital: '2D Deposit Balance', cap_in: 'Deposit In (+)', cap_out: 'Withdraw Deposit (-)',
-                gold_title: 'Gold Savings (Asset)', kyatthar_unit: 'Kyatthar', gold_modal_title: 'Gold Savings Record',
-                gold_modal_desc: 'Enter total gold weight saved in Kyatthar. (Calculated at 1 Kyatthar = 10,000,000 MMK)',
-                mini_income: 'Income (Budget)', mini_expense: 'Expenses', 
-                unpaid_label: 'Unpaid', mark_unpaid: 'Unpaid (Keep on tab/credit)', pay_now: 'Pay Now', unpaid_tab_title: 'Unpaid Credit Bills',
-                records: 'History', no_records: 'No records yet.', add_new: 'Add New',
-                theme_title: 'Appearance (Theme)', theme_light: 'Light', theme_dark: 'Dark',
-                lang_title: 'Language', account: 'Account', login_desc: 'Sign in with Email to securely save your data in the cloud.',
-                api_keys: 'Xearn API Keys', save_keys: 'Save Keys', modal_add_title: 'Add Transaction', modal_edit_title: 'Edit Transaction',
-                type: 'Category', currency: 'Currency', date: 'Date', amount: 'Amount', desc: 'Description', save_btn: 'Confirm',
-                update_btn: 'Update', modal_transfer_title: 'Transfer to Personal', modal_transfer_desc: 'Move funds from Business to Personal expenses.',
-                trans_btn: 'Confirm Transfer', save_xearn: 'Save Record', xearn_history: 'Xearn History (Last 7 Days)', last_7_total: 'Last 7 Days Total', xearn_in: 'Xearn Income',
-                nav_finance: 'Finance', nav_xearn: 'Xearn', nav_settings: 'Settings', 
-                cat_oway: 'Oway', cat_betel: 'Betel Nut', cat_fam: 'Family Support', cat_don: 'Donation',
-                cat_sib: 'Siblings Allowance', cat_lend: 'Lend Money', cat_food: 'Food & Drinks', cat_health: 'Health', cat_home: 'Household', cat_transport: 'Transportation', cat_misc: 'Miscellaneous'
-            }
-        };
-
-        let currentLang = localStorage.getItem('app_lang') || 'my';
-        let currentTheme = localStorage.getItem('app_theme') || 'light';
-
-        function setTheme(theme) {
-            currentTheme = theme;
-            localStorage.setItem('app_theme', theme);
-            const headerIcon = document.getElementById('header-theme-icon');
-            const btnLight = document.getElementById('theme-light');
-            const btnDark = document.getElementById('theme-dark');
-
-            if (theme === 'dark') {
-                document.body.classList.add('dark-mode');
-                if(headerIcon) headerIcon.className = "fa-solid fa-sun text-amber-300 text-sm";
-                if(btnDark && btnLight) {
-                    btnDark.className = "flex-1 py-2 rounded-lg font-bold text-sm bg-white shadow-sm text-blue-600 transition-all flex items-center justify-center gap-1.5";
-                    btnLight.className = "flex-1 py-2 rounded-lg font-bold text-sm text-gray-500 hover:bg-gray-200 transition-all flex items-center justify-center gap-1.5";
-                }
-            } else {
-                document.body.classList.remove('dark-mode');
-                if(headerIcon) headerIcon.className = "fa-solid fa-moon text-sm";
-                if(btnDark && btnLight) {
-                    btnLight.className = "flex-1 py-2 rounded-lg font-bold text-sm bg-white shadow-sm text-blue-600 transition-all flex items-center justify-center gap-1.5";
-                    btnDark.className = "flex-1 py-2 rounded-lg font-bold text-sm text-gray-500 hover:bg-gray-200 transition-all flex items-center justify-center gap-1.5";
-                }
-            }
-        }
-
-        function toggleTheme() {
-            setTheme(currentTheme === 'dark' ? 'light' : 'dark');
-        }
-
-        function setLang(lang) {
-            if (!i18n[lang]) lang = 'my';
-            currentLang = lang;
-            localStorage.setItem('app_lang', lang);
-            
-            if (lang === 'my') {
-                document.getElementById('lang-my').className = "flex-1 py-2 rounded-lg font-bold text-sm bg-white shadow-sm text-blue-600 transition-all";
-                document.getElementById('lang-en').className = "flex-1 py-2 rounded-lg font-bold text-sm text-gray-500 hover:bg-gray-200 transition-all";
-            } else {
-                document.getElementById('lang-en').className = "flex-1 py-2 rounded-lg font-bold text-sm bg-white shadow-sm text-blue-600 transition-all";
-                document.getElementById('lang-my').className = "flex-1 py-2 rounded-lg font-bold text-sm text-gray-500 hover:bg-gray-200 transition-all";
-            }
-
-            const els = document.querySelectorAll('[data-i18n]');
-            for (let i = 0; i < els.length; i++) {
-                const el = els[i];
-                const key = el.getAttribute('data-i18n');
-                if (i18n[currentLang][key]) {
-                    if (el.tagName === 'INPUT' && el.type === 'button') el.value = i18n[currentLang][key];
-                    else el.innerText = i18n[currentLang][key];
-                }
-            }
-            updateFinanceDashboard(); updateXearnList(); 
-        }
-
-        function isPersonal(t) { var w = t.wallet || 'business'; return w === 'personal' || w === 'mini'; }
-        function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-
-        function setDesc(key, defaultText, autoUnpaid = false) {
-            document.getElementById('entry-desc').value = i18n[currentLang][key] || defaultText;
-            if (document.getElementById('entry-type').value === 'expense') {
-                document.getElementById('entry-unpaid').checked = autoUnpaid;
-            }
-        }
-        function toggleQuickCategories() {
-            const isExp = document.getElementById('entry-type').value === 'expense';
-            const quickCats = document.getElementById('quick-categories');
-            const unpaidBox = document.getElementById('unpaid-option-box');
-            quickCats.classList.toggle('hidden', !isExp);
-            quickCats.classList.toggle('flex', isExp);
-            unpaidBox.classList.toggle('hidden', !isExp);
-            if (!isExp) document.getElementById('entry-unpaid').checked = false;
-        }
-
-        document.getElementById('entry-date').valueAsDate = new Date();
-        document.getElementById('xearn-date').valueAsDate = new Date();
-        document.getElementById('api-as').value = localStorage.getItem('api-as') || '';
-        document.getElementById('api-oc').value = localStorage.getItem('api-oc') || '';
-        document.getElementById('api-cd').value = localStorage.getItem('api-cd') || '';
-        
-        setTimeout(function() { 
-            setTheme(currentTheme);
-            setLang(currentLang); 
-            if(localStorage.getItem('api-as') || localStorage.getItem('api-oc') || localStorage.getItem('api-cd')){ 
-                fetchXearnData(true); 
-            }
-        }, 100);
-
-        const AUTH_T = {
-            my: { login_tab: 'အကောင့်ဝင်မည်', signup_tab: 'အကောင့်ဖွင့်မည်', login_btn: 'အကောင့်ဝင်မည်', signup_btn: 'အကောင့်ဖွင့်မည်',
-                  forgot: 'Password မေ့နေလား?', logout: 'အကောင့်ထွက်မည်', logged_as: 'ဝင်ထားသော Email', synced: 'Cloud တွင် သိမ်းဆည်းနေပါသည်',
-                  acc_login: 'အကောင့်ဝင်ရန်', acc_hint: 'Email ဖြင့် ဝင်ပြီး Cloud တွင် သိမ်းပါ', email: 'Email', pass: 'Password (အနည်းဆုံး ၆ လုံး)', pass2: 'Password ထပ်ရိုက်ပါ' },
-            en: { login_tab: 'Sign in', signup_tab: 'Create account', login_btn: 'Sign in', signup_btn: 'Create account',
-                  forgot: 'Forgot password?', logout: 'Sign out', logged_as: 'Signed in as', synced: 'Synced to the cloud',
-                  acc_login: 'Sign in', acc_hint: 'Use Email to save data in the cloud', email: 'Email', pass: 'Password (min 6 characters)', pass2: 'Confirm password' }
-        };
-        let authMode = 'login', authBusy = false, authHistoryPushed = false;
-
-        function applyAuthText() {
-            const T = AUTH_T[currentLang] || AUTH_T.my;
-            document.querySelectorAll('[data-at]').forEach(function(el) { const v = T[el.getAttribute('data-at')]; if (v !== undefined) el.innerText = v; });
-            document.querySelectorAll('[data-atp]').forEach(function(el) { const v = T[el.getAttribute('data-atp')]; if (v !== undefined) el.placeholder = v; });
-        }
-
-        function updateAccountUI(user) {
-            const initial = user && user.email ? user.email.charAt(0).toUpperCase() : '';
-            const icon = document.getElementById('header-user-icon');
-            if (icon) icon.innerHTML = user ? initial : '<i class="fa-solid fa-user text-sm"></i>';
-            const dot = document.getElementById('header-user-dot');
-            if (dot) dot.classList.toggle('hidden', !user);
-            const title = document.getElementById('acc-title'), sub = document.getElementById('acc-sub'), av = document.getElementById('acc-avatar');
-            if (title && sub && av) {
-                if (user) {
-                    title.removeAttribute('data-at'); title.innerText = user.email || 'User';
-                    sub.setAttribute('data-at', 'synced'); av.innerHTML = initial;
-                } else {
-                    title.setAttribute('data-at', 'acc_login'); sub.setAttribute('data-at', 'acc_hint');
-                    av.innerHTML = '<i class="fa-solid fa-user"></i>';
-                }
-            }
-            applyAuthText();
-        }
-
-        function authMsg(text, type) {
-            const el = document.getElementById('auth-msg');
-            if (!text) { el.classList.add('hidden'); el.innerText = ''; return; }
-            el.innerText = text;
-            el.className = 'text-xs font-semibold rounded-xl px-3 py-2.5 border leading-relaxed ' +
-                (type === 'ok' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200');
-        }
-
-        function authErrText(err) {
-            const m = {
-                'auth/invalid-email': 'Email ပုံစံ မမှန်ပါ',
-                'auth/user-not-found': 'ဤ Email ဖြင့် အကောင့်မရှိပါ၊ "အကောင့်ဖွင့်မည်" ကို နှိပ်ပါ',
-                'auth/wrong-password': 'Password မှားနေပါသည်',
-                'auth/invalid-credential': 'Email သို့မဟုတ် Password မှားနေပါသည်',
-                'auth/invalid-login-credentials': 'Email သို့မဟုတ် Password မှားနေပါသည်',
-                'auth/email-already-in-use': 'ဤ Email ဖြင့် အကောင့်ရှိပြီးသားပါ၊ "အကောင့်ဝင်မည်" ကို သုံးပါ',
-                'auth/weak-password': 'Password အနည်းဆုံး ၆ လုံး ထားပါ',
-                'auth/too-many-requests': 'ကြိုးစားမှု များလွန်းသည်၊ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ',
-                'auth/network-request-failed': 'အင်တာနက် ချိတ်ဆက်မှု စစ်ပါ',
-                'auth/operation-not-allowed': 'Firebase Console → Authentication → Sign-in method တွင် Email/Password ကို Enable လုပ်ပါ',
-                'auth/unauthorized-domain': 'ဤ domain ကို Firebase → Authentication → Settings → Authorized domains တွင် ထည့်ပါ',
-                'auth/user-disabled': 'ဤအကောင့်ကို ပိတ်ထားပါသည်'
-            };
-            return m[err && err.code] || ('Error: ' + ((err && (err.code || err.message)) || 'unknown'));
-        }
-
-        function setAuthBusy(b) {
-            authBusy = b;
-            const btn = document.getElementById('auth-submit');
-            btn.disabled = b; btn.classList.toggle('opacity-70', b);
-            document.getElementById('auth-submit-icon').className = b ? 'fa-solid fa-spinner fa-spin' : (authMode === 'login' ? 'fa-solid fa-right-to-bracket' : 'fa-solid fa-user-plus');
-        }
-
-        function setAuthMode(mode) {
-            authMode = mode;
-            const on = 'flex-1 py-2 rounded-lg text-sm font-bold transition-all bg-white shadow-sm text-blue-600';
-            const off = 'flex-1 py-2 rounded-lg text-sm font-bold transition-all text-gray-500';
-            document.getElementById('auth-tab-login').className = mode === 'login' ? on : off;
-            document.getElementById('auth-tab-signup').className = mode === 'signup' ? on : off;
-            document.getElementById('auth-confirm-wrap').classList.toggle('hidden', mode !== 'signup');
-            document.getElementById('auth-forgot').classList.toggle('hidden', mode !== 'login');
-            document.getElementById('auth-pass').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
-            document.getElementById('auth-submit-text').setAttribute('data-at', mode === 'login' ? 'login_btn' : 'signup_btn');
-            document.getElementById('auth-submit-icon').className = mode === 'login' ? 'fa-solid fa-right-to-bracket' : 'fa-solid fa-user-plus';
-            authMsg('');
-            applyAuthText();
-        }
-
-        function togglePass(id, btn) {
-            const inp = document.getElementById(id);
-            const show = inp.type === 'password';
-            inp.type = show ? 'text' : 'password';
-            btn.innerHTML = show ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
-        }
-
-        function renderAuthView() {
-            const logged = !!currentUser;
-            document.getElementById('auth-form-view').classList.toggle('hidden', logged);
-            document.getElementById('auth-account-view').classList.toggle('hidden', !logged);
-            document.getElementById('auth-sub').classList.toggle('hidden', logged);
-            if (logged) {
-                const em = currentUser.email || 'User';
-                document.getElementById('auth-account-email').innerText = em;
-                document.getElementById('auth-avatar').innerText = em.charAt(0).toUpperCase();
-            } else {
-                document.getElementById('auth-pass').value = ''; document.getElementById('auth-pass2').value = '';
-                setAuthMode('login');
-            }
-            applyAuthText();
-        }
-
-        function openAuthModal() {
-            renderAuthView();
-            const m = document.getElementById('modal-auth');
-            m.classList.remove('hidden'); m.classList.add('flex');
-            requestAnimationFrame(function() { document.getElementById('auth-card').classList.remove('scale-95', 'opacity-0'); });
-            if (!authHistoryPushed) { try { history.pushState({ auth: 1 }, ''); authHistoryPushed = true; } catch (e) {} }
-        }
-
-        function closeAuthModal() {
-            const m = document.getElementById('modal-auth');
-            document.getElementById('auth-card').classList.add('scale-95', 'opacity-0');
-            setTimeout(function() { m.classList.remove('flex'); m.classList.add('hidden'); }, 180);
-            if (authHistoryPushed) { authHistoryPushed = false; try { history.back(); } catch (e) {} }
-        }
-        // Android back button / browser back closes the popup
-        window.addEventListener('popstate', function() {
-            if (authHistoryPushed) { authHistoryPushed = false; closeAuthModal(); }
-        });
-
-        function submitAuth(e) {
-            e.preventDefault();
-            if (authBusy) return;
-            const email = document.getElementById('auth-email').value.trim();
-            const pass = document.getElementById('auth-pass').value;
-            if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg('Email ပုံစံ မမှန်ပါ', 'err');
-            if (pass.length < 6) return authMsg('Password အနည်းဆုံး ၆ လုံး ထည့်ပါ', 'err');
-            if (authMode === 'signup' && pass !== document.getElementById('auth-pass2').value) return authMsg('Password နှစ်ခု မတူညီပါ', 'err');
-            authMsg('');
-            setAuthBusy(true);
-            const p = authMode === 'login' ? auth.signInWithEmailAndPassword(email, pass) : auth.createUserWithEmailAndPassword(email, pass);
-            p.catch(function(err) { console.log('auth error:', err); authMsg(authErrText(err), 'err'); })
-             .then(function() { setAuthBusy(false); });
-        }
-
-        function resetPassword() {
-            if (authBusy) return;
-            const email = document.getElementById('auth-email').value.trim();
-            if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg('အပေါ်က Email ကွက်တွင် Email အရင်ထည့်ပါ', 'err');
-            authMsg('');
-            setAuthBusy(true);
-            auth.sendPasswordResetEmail(email)
-                .then(function() { authMsg('Password reset လင့်ခ်ကို ' + email + ' သို့ ပို့လိုက်ပါပြီ။ Inbox နှင့် Spam ကို စစ်ပါ။', 'ok'); })
-                .catch(function(err) { console.log('reset error:', err); authMsg(authErrText(err), 'err'); })
-                .then(function() { setAuthBusy(false); });
-        }
-
-        function signOutUser() {
-            signingOut = true;
-            auth.signOut().then(function() {
-                closeAuthModal();
-                showToast('အကောင့်ထွက်ပြီးပါပြီ', 'fa-right-from-bracket');
-            }).catch(function(err) { signingOut = false; authMsg(authErrText(err), 'err'); });
-        }
-
-        // keep auth texts in step with the language switch
-        const _setLangBase = setLang;
-        setLang = function(l) { _setLangBase(l); updateAccountUI(currentUser); };
-
-        function switchTab(tab) {
-            currentTab = tab;
-            const tabs = document.querySelectorAll('.tab-content');
-            for(let i=0; i<tabs.length; i++) tabs[i].classList.remove('active');
-            
-            const navItems = document.querySelectorAll('.bottom-nav-item');
-            for(let i=0; i<navItems.length; i++) { navItems[i].classList.remove('active'); navItems[i].classList.remove('active-xearn'); }
-            
-            document.getElementById('view-' + tab).classList.add('active');
-            let navBtn = document.getElementById('nav-' + tab);
-            
-            const header = document.getElementById('main-header');
-            const title = document.getElementById('app-title');
-
-            if(tab === 'finance') {
-                navBtn.classList.add('active');
-                header.className = 'bg-blue-600 text-white pt-5 pb-3 px-5 shadow-md shrink-0 transition-colors duration-300';
-                title.innerText = i18n[currentLang]['app_title']; title.setAttribute('data-i18n', 'app_title');
-            } else if (tab === 'xearn') {
-                navBtn.classList.add('active-xearn');
-                header.className = 'bg-[#E50914] text-white pt-5 pb-3 px-5 shadow-md shrink-0 transition-colors duration-300';
-                title.innerText = "Xearn Reports"; title.removeAttribute('data-i18n');
-                fetchXearnData(true);
-            } else {
-                navBtn.classList.add('active');
-                header.className = 'bg-gray-800 text-white pt-5 pb-3 px-5 shadow-md shrink-0 transition-colors duration-300';
-                title.innerText = i18n[currentLang]['settings_title']; title.setAttribute('data-i18n', 'settings_title');
-            }
-        }
-
-        // Gold Savings Modal Functions
-        function openGoldModal() {
-            document.getElementById('gold-input').value = goldKyatthar > 0 ? goldKyatthar : '';
-            const m = document.getElementById('modal-gold');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-            setTimeout(function() { document.getElementById('gold-input').focus(); }, 50);
-        }
-
-        function closeGoldModal() {
-            const m = document.getElementById('modal-gold');
-            m.classList.remove('flex');
-            m.classList.add('hidden');
-        }
-
-        function saveGoldAsset() {
-            const val = parseFloat(document.getElementById('gold-input').value);
-            goldKyatthar = isNaN(val) || val < 0 ? 0 : val;
-            localStorage.setItem('gold_savings', goldKyatthar);
-            
-            if (currentUser) {
-                db.collection('users').doc(currentUser.uid).collection('assets').doc('gold').set({
-                    kyatthar: goldKyatthar,
-                    timestamp: Date.now()
-                }).catch(function(err){ console.log(err); });
-            }
-            updateFinanceDashboard();
-            closeGoldModal();
-            showToast("ရွှေစုဆောင်းမှု မှတ်တမ်းတင်ပြီးပါပြီ", "fa-ring");
-        }
-
-        // Confirm Modal Functions
-        let confirmActionCallback = null;
-        function openConfirm(title, desc, callback, isPayment = false) {
-            document.getElementById('confirm-title').innerText = title;
-            document.getElementById('confirm-desc').innerText = desc;
-            confirmActionCallback = callback;
-            
-            const iconBox = document.getElementById('confirm-icon-box');
-            const icon = document.getElementById('confirm-icon');
-            const actionBtn = document.getElementById('btn-confirm-action');
-
-            if (isPayment) {
-                iconBox.className = "w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl";
-                icon.className = "fa-solid fa-check-double";
-                actionBtn.className = "flex-1 bg-emerald-500 hover:bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-md transition active:scale-95";
-                actionBtn.innerText = "ရှင်းမည်";
-            } else {
-                iconBox.className = "w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl";
-                icon.className = "fa-solid fa-trash-can";
-                actionBtn.className = "flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-bold shadow-md transition active:scale-95";
-                actionBtn.innerText = "ဖျက်မည်";
-            }
-            
-            const modal = document.getElementById('modal-confirm');
-            const content = document.getElementById('modal-confirm-content');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            setTimeout(function() { content.classList.remove('scale-95'); }, 10);
-        }
-
-        function closeConfirm() {
-            const modal = document.getElementById('modal-confirm');
-            const content = document.getElementById('modal-confirm-content');
-            content.classList.add('scale-95');
-            setTimeout(function() {
-                modal.classList.remove('flex');
-                modal.classList.add('hidden');
-                confirmActionCallback = null;
-            }, 200);
-        }
-
-        document.getElementById('btn-confirm-action').addEventListener('click', function() {
-            if(confirmActionCallback) confirmActionCallback();
-            closeConfirm();
-        });
-
-        // Pay Unpaid Debt Logic
-        function settleDebtCategory(type) {
-            let label = type === 'oway' ? 'အိုးဝေခ' : (type === 'betel' ? 'ကွမ်းဖိုး' : 'အကြွေး');
-            openConfirm(`${label} ရှင်းမည်လား?`, `မပေးချေရသေးသော ${label} စာရင်းများအားလုံးကို ပေးချေပြီးအဖြစ် ပြောင်းလဲပါမည်။`, function() {
-                let toUpdate = transactions.filter(function(t) {
-                    if (!isPersonal(t) || t.category !== 'expense' || !t.unpaid) return false;
-                    let d = (t.desc || '').toLowerCase();
-                    if (type === 'oway') return d.includes('အိုးဝေ') || d.includes('oway');
-                    if (type === 'betel') return d.includes('ကွမ်း') || d.includes('betel');
-                    return true;
-                });
-
-                if (currentUser) {
-                    const batch = db.batch();
-                    toUpdate.forEach(function(t) {
-                        const ref = db.collection('users').doc(currentUser.uid).collection('transactions').doc(t.id);
-                        batch.update(ref, { unpaid: false });
-                    });
-                    batch.commit().catch(function(err){ console.log(err); });
-                } else {
-                    toUpdate.forEach(function(t) { t.unpaid = false; });
-                    localStorage.setItem('finance_data', JSON.stringify(transactions));
-                    updateFinanceDashboard();
-                }
-                showToast(`${label} စာရင်းရှင်းပြီးပါပြီ`, "fa-check-double");
-            }, true);
-        }
-
-        function settleSingleDebt(id) {
-            openConfirm("အကြွေးရှင်းမည်လား?", "ဤမှတ်တမ်းကို ပေးချေပြီးအဖြစ် ပြောင်းလဲပါမည်။", function() {
-                if (currentUser) {
-                    db.collection('users').doc(currentUser.uid).collection('transactions').doc(id).update({ unpaid: false });
-                } else {
-                    const idx = transactions.findIndex(function(t) { return t.id === id; });
-                    if (idx > -1) transactions[idx].unpaid = false;
-                    localStorage.setItem('finance_data', JSON.stringify(transactions));
-                    updateFinanceDashboard();
-                }
-                showToast("ပေးချေပြီးပါပြီ", "fa-check");
-            }, true);
-        }
-
-        // Add / Edit Transaction Modal
-        function openAddModal(context) {
-            if (context !== 'expense') context = 'income';
-            const catSelect = document.getElementById('entry-type');
-            catSelect.innerHTML = `<option value="income">${i18n[currentLang]['income']}</option><option value="expense">${i18n[currentLang]['expense']}</option>`;
-            document.getElementById('currency-container').classList.add('hidden');
-            document.getElementById('type-container').className = "col-span-2";
-            document.getElementById('entry-currency').value = 'MMK';
-            document.getElementById('entry-unpaid').checked = false;
-            catSelect.onchange = toggleQuickCategories;
-            catSelect.value = context;
-            toggleQuickCategories();
-            document.getElementById('modal-title').innerText = i18n[currentLang]['modal_add_title'];
-            document.getElementById('btn-save-text').innerText = i18n[currentLang]['save_btn'];
-            const modal = document.getElementById('modal-add-tx');
-            modal.classList.remove('hidden'); modal.classList.add('flex');
-            setTimeout(function() {
-                document.getElementById('modal-add-content').classList.remove('translate-y-full');
-                document.getElementById('entry-amount').focus();
-            }, 10);
-        }
-
-        function closeAddModal() {
-            document.getElementById('modal-add-content').classList.add('translate-y-full');
-            setTimeout(function() {
-                const modal = document.getElementById('modal-add-tx');
-                modal.classList.remove('flex'); modal.classList.add('hidden');
-                document.getElementById('entry-id').value = '';
-                document.getElementById('add-form').reset();
-                document.getElementById('entry-date').valueAsDate = new Date();
-                const quickCats = document.getElementById('quick-categories');
-                quickCats.classList.remove('flex'); quickCats.classList.add('hidden');
-                document.getElementById('unpaid-option-box').classList.add('hidden');
-            }, 300);
-        }
-
-        function editTransaction(id) {
-            const t = transactions.find(function(x) { return x.id === id; });
-            if (!t) return;
-            openAddModal(t.category === 'expense' ? 'expense' : 'income');
-            setTimeout(function() {
-                document.getElementById('entry-id').value = t.id;
-                document.getElementById('entry-type').value = t.category === 'expense' ? 'expense' : 'income';
-                toggleQuickCategories();
-                document.getElementById('entry-amount').value = t.amount;
-                document.getElementById('entry-desc').value = t.desc;
-                document.getElementById('entry-date').value = t.date;
-                document.getElementById('entry-unpaid').checked = !!t.unpaid;
-                document.getElementById('modal-title').innerText = i18n[currentLang]['modal_edit_title'];
-                document.getElementById('btn-save-text').innerText = i18n[currentLang]['update_btn'];
-            }, 50);
-        }
-
-        function updateFinanceDashboard() {
-            const mine = transactions.filter(isPersonal);
-            let inc = 0, exp = 0, unpaidTotal = 0, unpaidOway = 0, unpaidBetel = 0, unpaidOther = 0;
-            mine.forEach(function(t) {
-                const amt = parseFloat(t.amount) || 0;
-                if (t.category === 'income') inc += amt;
-                else if (t.category === 'expense') {
-                    exp += amt;
-                    if (t.unpaid) {
-                        unpaidTotal += amt;
-                        const d = (t.desc || '').toLowerCase();
-                        if (d.includes('အိုးဝေ') || d.includes('oway')) unpaidOway += amt;
-                        else if (d.includes('ကွမ်း') || d.includes('betel')) unpaidBetel += amt;
-                        else unpaidOther += amt;
-                    }
-                }
-            });
-
-            // Xearn records count as income (USD x XEARN_RATE)
-            let xearnUSD = 0;
-            xearnData.forEach(function(d) { xearnUSD += parseFloat(d.total) || 0; });
-            const xearnMMK = Math.round(xearnUSD * XEARN_RATE);
-
-            const paidExp = exp - unpaidTotal;   // unpaid debts are deducted only after they are settled
-            const balance = inc + xearnMMK - paidExp;
-            const goldValueMMK = goldKyatthar * 10000000;
-            const L = i18n[currentLang];
-
-            const unpaidSub = unpaidTotal > 0
-                ? `<p class="text-[11px] font-bold text-red-500 mt-1 flex items-center"><i class="fa-solid fa-clock mr-1"></i> ${L['unpaid_label']}: ${unpaidTotal.toLocaleString()} Ks</p>`
-                : `<p class="text-[10px] text-gray-400 mt-1">အကြွေးမရှိပါ</p>`;
-
-            const debtRow = function(icon, tint, label, amt, type) {
-                return `<div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-red-100 shadow-sm">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg ${tint} flex items-center justify-center"><i class="fa-solid ${icon}"></i></div>
-                        <div><p class="text-xs font-bold text-gray-700">${label}</p><p class="text-sm font-black text-gray-900">${amt.toLocaleString()} Ks</p></div>
-                    </div>
-                    <button onclick="settleDebtCategory('${type}')" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition flex items-center gap-1"><i class="fa-solid fa-check"></i> ${L['pay_now']}</button>
-                </div>`;
-            };
-            let unpaidTracker = '';
-            if (unpaidTotal > 0) {
-                unpaidTracker = `<div class="col-span-2 bg-red-50/70 border border-red-200 rounded-2xl p-4 shadow-sm">
-                    <div class="flex justify-between items-center mb-3 pb-2 border-b border-red-100">
-                        <span class="text-xs font-bold text-red-800 flex items-center gap-1.5"><i class="fa-solid fa-file-invoice-dollar text-red-500 text-sm"></i> ${L['unpaid_tab_title']}</span>
-                        <span class="text-xs font-black text-red-600 bg-white px-2.5 py-1 rounded-lg border border-red-100 shadow-sm">${unpaidTotal.toLocaleString()} Ks</span>
-                    </div>
-                    <div class="space-y-2">
-                        ${unpaidOway > 0 ? debtRow('fa-taxi', 'bg-amber-50 text-amber-500', L['cat_oway'], unpaidOway, 'oway') : ''}
-                        ${unpaidBetel > 0 ? debtRow('fa-leaf', 'bg-emerald-50 text-emerald-600', L['cat_betel'], unpaidBetel, 'betel') : ''}
-                        ${unpaidOther > 0 ? debtRow('fa-receipt', 'bg-gray-100 text-gray-600', 'အခြားအကြွေး', unpaidOther, 'all') : ''}
-                    </div></div>`;
-            }
-
-            document.getElementById('dashboard-cards').innerHTML = `
-                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl p-5 text-white shadow-lg mb-4 relative overflow-hidden">
-                    <div class="absolute -right-2 -bottom-2 opacity-20"><i class="fa-solid fa-wallet text-8xl"></i></div>
-                    <div class="relative z-10">
-                        <p class="text-white/90 text-sm font-semibold mb-1">${L['balance']}</p>
-                        <h2 class="text-4xl font-extrabold">${balance.toLocaleString()} <span class="text-xl font-normal">Ks</span></h2>
-                        <p class="text-white/70 text-[11px] mt-2">Xearn ဝင်ငွေ ပါဝင်သည် · $1 = ${XEARN_RATE.toLocaleString()} Ks</p>
-                    </div>
+                <div>
+                    <label class="lbl" data-i18n="desc">အကြောင်းအရာ</label>
+                    <input type="text" id="entry-desc" class="input" required placeholder="...">
+                    <div id="quick-categories" class="chips hidden"></div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 mb-6">
-                    <div onclick="openAddModal('income')" class="card-click bg-white border-l-4 border-green-500 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-                        <p class="text-gray-500 text-xs font-bold mb-1"><i class="fa-solid fa-arrow-trend-up text-green-500 mr-1"></i> ${L['income']}</p>
-                        <h3 class="text-lg font-bold text-gray-800">${inc.toLocaleString()} Ks</h3>
-                    </div>
-                    <div onclick="openAddModal('expense')" class="card-click bg-white border-l-4 border-red-500 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-                        <p class="text-gray-500 text-xs font-bold mb-1"><i class="fa-solid fa-arrow-trend-down text-red-500 mr-1"></i> ${L['expense']}</p>
-                        <h3 class="text-lg font-bold text-gray-800">${exp.toLocaleString()} Ks</h3>
-                        ${unpaidSub}
-                    </div>
-                    <div onclick="switchTab('xearn')" class="col-span-2 card-click bg-white border-l-4 border-[#E50914] rounded-2xl p-4 shadow-sm flex justify-between items-center">
-                        <div>
-                            <p class="text-gray-500 text-xs font-bold mb-1"><i class="fa-solid fa-chart-pie text-[#E50914] mr-1"></i> ${L['xearn_in']}</p>
-                            <h3 class="text-xl font-extrabold text-gray-800">${xearnMMK.toLocaleString()} <span class="text-xs font-normal">Ks</span></h3>
-                        </div>
-                        <div class="text-right"><p class="text-lg font-bold text-[#E50914]">$${xearnUSD.toFixed(2)}</p><p class="text-[10px] text-gray-400">${xearnData.length} records</p></div>
-                    </div>
-                    ${unpaidTracker}
-                    <div onclick="openGoldModal()" class="col-span-2 card-click bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100 border border-amber-200 rounded-2xl p-3.5 shadow-sm flex justify-between items-center">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-white flex items-center justify-center shadow-sm text-lg shrink-0"><i class="fa-solid fa-ring"></i></div>
-                            <div>
-                                <p class="text-amber-900/70 text-[11px] font-bold uppercase tracking-wider">${L['gold_title']}</p>
-                                <div class="flex items-baseline gap-2 mt-0.5">
-                                    <h3 class="text-base font-black text-amber-900">${goldKyatthar} <span class="text-xs font-bold">${L['kyatthar_unit']}</span></h3>
-                                    <span class="text-amber-400">|</span>
-                                    <span class="text-sm font-extrabold text-amber-700">${goldValueMMK.toLocaleString()} Ks</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="text-amber-500 pr-1"><i class="fa-solid fa-pen-to-square text-sm"></i></div>
-                    </div>
-                </div>`;
-
-            // History: personal entries + Xearn records, newest first
-            const rows = mine.map(function(t) { return { kind: 'tx', date: t.date, ts: t.timestamp || 0, t: t }; });
-            xearnData.forEach(function(d) { rows.push({ kind: 'xearn', date: d.date, ts: d.timestamp || 0, d: d }); });
-            rows.sort(function(a, b) { return new Date(b.date) - new Date(a.date) || b.ts - a.ts; });
-
-            const listEl = document.getElementById('history-list');
-            listEl.innerHTML = rows.map(function(r) {
-                const dateStr = new Date(r.date).toLocaleDateString('en-GB');
-                if (r.kind === 'xearn') {
-                    const usd = parseFloat(r.d.total) || 0;
-                    return `<div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-lg border border-gray-100"><i class="fa-solid fa-chart-pie text-[#E50914]"></i></div>
-                            <div><p class="font-bold text-gray-800 text-sm">Xearn</p><p class="text-[10px] text-gray-400 mt-0.5"><span class="font-bold text-gray-500 mr-1">[XEARN]</span> ${dateStr}</p></div>
-                        </div>
-                        <div class="text-right"><p class="font-bold text-green-600 text-sm">+${Math.round(usd * XEARN_RATE).toLocaleString()} Ks</p><p class="text-[10px] text-gray-400">$${usd.toFixed(2)}</p></div>
-                    </div>`;
-                }
-                const t = r.t, isInc = t.category === 'income', amt = parseFloat(t.amount) || 0;
-                let badge = '', pay = '';
-                if (t.unpaid) {
-                    badge = `<span class="bg-red-100 text-red-600 text-[9px] font-extrabold px-2 py-0.5 rounded-md ml-1.5 border border-red-200">${L['unpaid_label']}</span>`;
-                    pay = `<button onclick="settleSingleDebt('${escHtml(t.id)}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200 rounded-lg px-2 py-0.5 text-[10px] font-bold transition mr-1"><i class="fa-solid fa-check mr-0.5"></i> ${L['pay_now']}</button>`;
-                }
-                return `<div class="bg-white p-4 rounded-2xl shadow-sm border ${t.unpaid ? 'border-red-200 bg-red-50/10' : 'border-gray-100'} flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-lg border border-gray-100"><i class="fa-solid ${isInc ? 'fa-arrow-trend-up text-green-500' : 'fa-arrow-trend-down text-red-500'}"></i></div>
-                        <div>
-                            <div class="flex items-center flex-wrap"><p class="font-bold text-gray-800 text-sm">${escHtml(t.desc)}</p>${badge}</div>
-                            <p class="text-[10px] text-gray-400 mt-0.5">${dateStr}</p>
-                        </div>
-                    </div>
-                    <div class="text-right flex flex-col items-end">
-                        <p class="font-bold ${isInc ? 'text-green-600' : 'text-red-600'} text-sm">${isInc ? '+' : '-'}${amt.toLocaleString()} Ks</p>
-                        <div class="flex items-center gap-1.5 mt-2">${pay}
-                            <button onclick="editTransaction('${escHtml(t.id)}')" class="text-gray-400 hover:text-blue-500 px-1"><i class="fa-solid fa-pen-to-square text-[12px]"></i></button>
-                            <button onclick="deleteTransaction('${escHtml(t.id)}')" class="text-gray-400 hover:text-red-500 px-1"><i class="fa-solid fa-trash text-[12px]"></i></button>
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
-            if (!rows.length) listEl.innerHTML = `<div class="text-center p-8 bg-white rounded-2xl border border-gray-100 text-gray-400 text-sm"><i class="fa-solid fa-box-open text-3xl mb-2 opacity-50 block"></i> ${L['no_records']}</div>`;
-        }
-
-        function saveTransaction(e) {
-            e.preventDefault();
-            const id = document.getElementById('entry-id').value;
-            const amount = parseFloat(document.getElementById('entry-amount').value);
-            if (!amount || amount <= 0) return showToast("ပမာဏ မှန်ကန်စွာ ထည့်ပါ။", "fa-circle-exclamation");
-            const cat = document.getElementById('entry-type').value;
-            const data = {
-                wallet: 'personal', category: cat, currency: 'MMK', amount: amount,
-                desc: document.getElementById('entry-desc').value,
-                date: document.getElementById('entry-date').value,
-                unpaid: cat === 'expense' ? document.getElementById('entry-unpaid').checked : false,
-                timestamp: Date.now()
-            };
-            const btnText = document.getElementById('btn-save-text');
-            const iconSave = document.getElementById('icon-save-tx');
-            const saveBtn = document.getElementById('btn-save-tx');
-            const originalText = btnText.innerText;
-            btnText.innerText = 'လုပ်ဆောင်နေပါသည်...';
-            iconSave.className = "fa-solid fa-spinner fa-spin mr-2";
-            saveBtn.disabled = true;
-            const showSuccess = function() {
-                btnText.innerText = 'အောင်မြင်ပါသည်!';
-                iconSave.className = "fa-solid fa-check-circle mr-2";
-                saveBtn.classList.replace('bg-blue-600', 'bg-green-500');
-                setTimeout(function() {
-                    closeAddModal();
-                    btnText.innerText = originalText;
-                    iconSave.className = "fa-solid fa-check mr-2";
-                    saveBtn.classList.replace('bg-green-500', 'bg-blue-600');
-                    saveBtn.disabled = false;
-                }, 800);
-            };
-            if (currentUser) {
-                const col = db.collection('users').doc(currentUser.uid).collection('transactions');
-                (id ? col.doc(id).update(data) : col.add(data)).catch(function(err) { console.log(err); });
-                showSuccess();
-            } else {
-                if (id) {
-                    const i = transactions.findIndex(function(t) { return t.id === id; });
-                    if (i > -1) transactions[i] = Object.assign({}, transactions[i], data);
-                } else { data.id = Date.now().toString(); transactions.push(data); }
-                localStorage.setItem('finance_data', JSON.stringify(transactions));
-                updateFinanceDashboard();
-                showSuccess();
-            }
-        }
-
-        function deleteTransaction(id) {
-            openConfirm("ဖျက်ရန် သေချာပါသလား?", "ဤမှတ်တမ်းကို ဖျက်လိုက်ပါက ပြန်လည်ရယူနိုင်မည် မဟုတ်ပါ။", function() {
-                if(currentUser) { db.collection('users').doc(currentUser.uid).collection('transactions').doc(id).delete();
-                } else { transactions = transactions.filter(function(t) { return t.id !== id; }); localStorage.setItem('finance_data', JSON.stringify(transactions)); updateFinanceDashboard(); }
-                showToast("မှတ်တမ်းဖျက်ပြီးပါပြီ", "fa-trash-can");
-            });
-        }
-
-        // ==========================================
-        // Xearn Logic
-        // ==========================================
-        function saveApiKeys() { 
-            localStorage.setItem('api-as', document.getElementById('api-as').value); 
-            localStorage.setItem('api-oc', document.getElementById('api-oc').value); 
-            localStorage.setItem('api-cd', document.getElementById('api-cd').value); 
-            showToast("API Keys Saved!", "fa-check-circle");
-        }
-
-        function deleteXearnRecord(id) {
-            openConfirm("ဤမှတ်တမ်းကို ဖျက်ရန် သေချာပါသလား?", "ဖျက်လိုက်ပါက ပြန်လည်ရယူနိုင်မည် မဟုတ်ပါ။", function() {
-                if(currentUser) db.collection('users').doc(currentUser.uid).collection('xearn_earnings').doc(id).delete();
-                showToast("မှတ်တမ်းဖျက်ပြီးပါပြီ", "fa-trash-can");
-            });
-        }
-    </script>
-    <script>
-/* Xearn Pro — မူရင်း app script ၏ "အောက်တွင်" ထည့်ပါ */
-(function () {
-  const RATE = XEARN_RATE;
-  const NETS = [
-    { id: 'as', name: 'Adsterra', net: 'adsterra', key: 'api-as', color: '#e5484d' },
-    { id: 'oc', name: 'Onclicka', net: 'onclicka', key: 'api-oc', color: '#3b82f6' },
-    { id: 'cd', name: 'Clickadilla', net: 'clickadilla', key: 'api-cd', color: '#10b981' }
-  ];
-  const view = document.getElementById('view-xearn');
-  if (!view) return;
-
-  let state = {}, seq = 0, busy = false;
-
-  const usd = n => '$' + Number(n || 0).toFixed(2);
-  const mmk = n => Math.round((n || 0) * RATE).toLocaleString('en-US') + ' Ks';
-  const int = n => n == null ? '—' : Math.round(n).toLocaleString('en-US');
-  const cpm = s => s.imp > 0 ? '$' + (s.rev / s.imp * 1000).toFixed(3) : (s.cpm != null ? '$' + s.cpm.toFixed(3) : '—');
-  const esc = v => String(v == null ? '—' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-  const el = id => document.getElementById(id);
-
-  const css = document.createElement('style');
-  css.textContent = `
-  #view-xearn{--card:#fff;--ink:#111827;--mute:#6b7280;--line:#e5e7eb;color:var(--ink);font-variant-numeric:tabular-nums}
-  body.dark-mode #view-xearn{--card:#1e293b;--ink:#f1f5f9;--mute:#94a3b8;--line:#334155}
-  .xp-bar{display:flex;gap:8px;margin-bottom:12px}
-  .xp-bar input{flex:1;min-width:0;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
-  .xp-bar button{width:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:#E50914}
-  .xp-hero{background:linear-gradient(135deg,#171a24,#2b1720);color:#fff;border-radius:22px;padding:20px;margin-bottom:12px;border:1px solid #ffffff14;box-shadow:0 12px 28px -14px #0009}
-  .xp-hero small{color:#cbd5e1;font-size:12px}
-  .xp-big{font-size:36px;font-weight:800;line-height:1.2}
-  .xp-gold{color:#f2c96d;font-weight:800;font-size:18px}
-  .xp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
-  .xp-grid b{display:block;font-size:14px;overflow-wrap:anywhere}
-  .xp-grid span{font-size:11px;color:var(--mute)}
-  .xp-hero .xp-grid{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff1f}
-  .xp-hero .xp-grid span{color:#cbd5e1}
-  .xp-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
-  .xp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
-  .xp-name{font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}
-  .xp-dot{width:9px;height:9px;border-radius:50%}
-  .xp-rev{text-align:right;font-weight:800;font-size:18px}
-  .xp-rev span,.xp-note{display:block;font-size:11px;font-weight:600;color:var(--mute)}
-  .xp-save{width:100%;padding:14px;margin:4px 0 20px;border-radius:16px;background:#E50914;color:#fff;font-weight:800}
-  .xp-save:disabled{opacity:.6}
-  .xp-title{font-weight:800;font-size:15px;margin-bottom:10px}
-  .xp-row{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;font-size:12px;display:flex;justify-content:space-between;gap:8px}
-  .xp-del{color:var(--mute);padding:4px 8px}`;
-  document.head.appendChild(css);
-
-  view.innerHTML = `
-    <div class="xp-bar">
-      <input type="date" id="xearn-date" aria-label="Date">
-      <button id="xp-refresh" aria-label="Refresh"><i id="xearn-refresh-icon" class="fa-solid fa-rotate"></i></button>
+                <div>
+                    <label class="lbl" data-i18n="date">ရက်စွဲ</label>
+                    <input type="date" id="entry-date" class="input" required>
+                </div>
+                <button type="submit" id="btn-save-tx" class="btn-gold"><i class="fa-solid fa-check" id="icon-save-tx"></i><span id="btn-save-text" data-i18n="save_btn">သိမ်းမည်</span></button>
+            </form>
+        </div>
     </div>
-    <div id="xp-hero" class="xp-hero"></div>
-    <div id="xp-nets"></div>
-    <button id="btn-save-xearn" class="xp-save"><span id="text-save-xearn" data-i18n="save_xearn">မှတ်တမ်းသိမ်းမည်</span></button>
-    <div class="xp-title" data-i18n="xearn_history">Xearn မှတ်တမ်းများ</div>
-    <div id="xearn-history-list"></div>`;
-  el('xearn-date').value = today();
+</div>
 
-  const metrics = s => `<div class="xp-grid">
-    <div><span>Impressions</span><b>${int(s.imp)}</b></div>
-    <div><span>Clicks</span><b>${int(s.clk)}</b></div>
-    <div><span>CPM</span><b>${cpm(s)}</b></div></div>`;
+<!-- ===== Gold ===== -->
+<div id="modal-gold" class="modal center" onclick="if(event.target===this)closeGoldModal()">
+    <div class="panel panel-pad" style="max-width:380px">
+        <div class="panel-head" style="margin-bottom:10px">
+            <div class="gold-ic" style="width:48px;height:48px"><i class="fa-solid fa-ring"></i></div>
+            <button type="button" class="x-btn" onclick="closeGoldModal()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <h3 style="margin:0 0 4px;font-size:17px;line-height:1.5" data-i18n="gold_modal_title">ရွှေစုဆောင်းမှု မှတ်တမ်း</h3>
+        <p style="margin:0 0 16px;font-size:12.5px;color:var(--mute);line-height:1.7" data-i18n="gold_modal_desc"></p>
+        <div class="amount-wrap" style="margin-bottom:16px"><input type="number" id="gold-input" class="input" step="any" inputmode="decimal" placeholder="1.5"><em data-i18n="kyatthar_unit">ကျပ်သား</em></div>
+        <button class="btn-gold" onclick="saveGoldAsset()"><i class="fa-solid fa-floppy-disk"></i><span data-i18n="save_btn">သိမ်းမည်</span></button>
+    </div>
+</div>
 
-  function totals() {
-    const t = { rev: 0, imp: null, clk: null };
-    Object.values(state).forEach(s => {
-      t.rev += s.rev || 0;
-      if (s.imp != null) t.imp = (t.imp || 0) + s.imp;
-      if (s.clk != null) t.clk = (t.clk || 0) + s.clk;
-    });
-    return t;
-  }
+<!-- ===== Account ===== -->
+<div id="modal-auth" class="modal center" style="z-index:100" onclick="if(event.target===this)closeAuthModal()">
+    <div class="panel" style="max-width:380px">
+        <div class="auth-head">
+            <button type="button" class="x-btn" onclick="closeAuthModal()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            <img src="icon-192.png" alt="">
+            <h3>Finance Tracker</h3>
+            <p id="auth-sub" data-i18n="login_desc"></p>
+        </div>
+        <div id="auth-form-view" class="panel-pad">
+            <div class="seg" style="margin-bottom:16px">
+                <button type="button" id="auth-tab-login" onclick="setAuthMode('login')"><span data-at="login_tab">အကောင့်ဝင်မည်</span></button>
+                <button type="button" id="auth-tab-signup" onclick="setAuthMode('signup')"><span data-at="signup_tab">အကောင့်ဖွင့်မည်</span></button>
+            </div>
+            <form id="auth-form" onsubmit="submitAuth(event)" novalidate class="stack">
+                <div class="field"><i class="fa-regular fa-envelope lead"></i>
+                    <input type="email" id="auth-email" class="input pad" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" data-atp="email" placeholder="Email"></div>
+                <div class="field"><i class="fa-solid fa-lock lead"></i>
+                    <input type="password" id="auth-pass" class="input pad" autocomplete="current-password" data-atp="pass" placeholder="Password" style="padding-right:44px">
+                    <button type="button" class="eye" onclick="togglePass('auth-pass', this)" aria-label="Show password"><i class="fa-regular fa-eye"></i></button></div>
+                <div class="field hidden" id="auth-confirm-wrap"><i class="fa-solid fa-lock lead"></i>
+                    <input type="password" id="auth-pass2" class="input pad" autocomplete="new-password" data-atp="pass2" placeholder="Password ထပ်ရိုက်ပါ" style="padding-right:44px">
+                    <button type="button" class="eye" onclick="togglePass('auth-pass2', this)" aria-label="Show password"><i class="fa-regular fa-eye"></i></button></div>
+                <div id="auth-msg" class="msg hidden" role="alert"></div>
+                <button type="submit" id="auth-submit" class="btn-gold"><i id="auth-submit-icon" class="fa-solid fa-right-to-bracket"></i><span id="auth-submit-text" data-at="login_btn">အကောင့်ဝင်မည်</span></button>
+                <button type="button" id="auth-forgot" class="link-btn" onclick="resetPassword()"><span data-at="forgot">Password မေ့နေလား?</span></button>
+            </form>
+        </div>
+        <div id="auth-account-view" class="panel-pad hidden" style="text-align:center">
+            <div class="avatar" id="auth-avatar"></div>
+            <div style="font-size:12px;color:var(--mute)" data-at="logged_as">ဝင်ထားသော Email</div>
+            <div id="auth-account-email" style="font-weight:700;font-size:14.5px;word-break:break-all;margin:2px 0 8px"></div>
+            <div style="font-size:12.5px;font-weight:600;color:var(--pos);margin-bottom:18px"><i class="fa-solid fa-cloud-arrow-up" style="margin-right:6px"></i><span data-at="synced">Cloud တွင် သိမ်းဆည်းနေပါသည်</span></div>
+            <button type="button" class="btn-soft" onclick="signOutUser()" style="color:var(--neg)"><i class="fa-solid fa-right-from-bracket" style="margin-right:8px"></i><span data-at="logout">အကောင့်ထွက်မည်</span></button>
+        </div>
+    </div>
+</div>
 
-  function render() {
-    const t = totals();
-    el('xp-hero').innerHTML = `<small>စုစုပေါင်း ဝင်ငွေ</small>
-      <div class="xp-big" id="x-total">${usd(t.rev)}</div>
-      <div class="xp-gold">${mmk(t.rev)}</div><small>$1 = ${RATE.toLocaleString()} Ks</small>${metrics(t)}`;
-    el('xp-nets').innerHTML = NETS.map(n => {
-      const s = state[n.id] || {};
-      const note = !localStorage.getItem(n.key) ? 'API Key မထည့်ရသေးပါ'
-        : s.loading ? 'ရယူနေသည်…' : s.error ? esc(s.error) : '';
-      return `<div class="xp-card"><div class="xp-head">
-        <div><div class="xp-name"><i class="xp-dot" style="background:${n.color}"></i>${n.name}</div>
-        <span class="xp-note">${note}</span></div>
-        <div class="xp-rev"><div id="x-${n.id}">${usd(s.rev)}</div><span>${mmk(s.rev)}</span></div>
-        </div>${metrics(s)}</div>`;
+<!-- ===== Confirm ===== -->
+<div id="modal-confirm" class="modal center confirm" onclick="if(event.target===this)closeConfirm()">
+    <div class="panel panel-pad" style="max-width:340px;text-align:center">
+        <div class="confirm-ic"><i class="fa-solid fa-trash-can"></i></div>
+        <h3 id="confirm-title" style="margin:0 0 6px;font-size:17px;line-height:1.5"></h3>
+        <p id="confirm-desc" style="margin:0 0 20px;font-size:13px;color:var(--mute);line-height:1.7"></p>
+        <div style="display:flex;gap:10px">
+            <button class="btn-soft" onclick="closeConfirm()" data-i18n="cancel">မလုပ်တော့ပါ</button>
+            <button class="btn-danger" id="btn-confirm-action" data-i18n="delete">ဖျက်မည်</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const $ = function (id) { return document.getElementById(id); };
+function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function isPersonal(t) { var w = t.wallet || 'business'; return w === 'personal' || w === 'mini'; }
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- toast ---------- */
+let toastTimeout;
+function showToast(msg, icon) {
+    $('toast-msg').innerText = msg;
+    $('toast-icon').className = 'fa-solid ' + (icon || 'fa-circle-info');
+    clearTimeout(toastTimeout);
+    $('toast').classList.add('show');
+    toastTimeout = setTimeout(function () { $('toast').classList.remove('show'); }, 2600);
+}
+
+/* ---------- PWA ---------- */
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferredPrompt = e;
+    setTimeout(function () { $('install-prompt').classList.add('show'); }, 1200);
+});
+$('btn-install').addEventListener('click', async function () {
+    $('install-prompt').classList.remove('show');
+    if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
+});
+function closeInstallPrompt() { $('install-prompt').classList.remove('show'); }
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (err) { console.log('SW:', err); }); });
+}
+
+/* ---------- modal helper (Android back button closes the top-most modal) ---------- */
+let modalStack = [], popSkip = 0;
+function openModal(id) {
+    const m = $(id);
+    m.classList.add('open'); void m.offsetWidth;
+    requestAnimationFrame(function () { m.classList.add('show'); });
+    let pushed = false;
+    try { history.pushState({ m: id }, ''); pushed = true; } catch (e) {}
+    modalStack.push({ id: id, pushed: pushed });
+}
+function closeModal(id, fromPop) {
+    const i = modalStack.map(function (x) { return x.id; }).lastIndexOf(id);
+    let pushed = false;
+    if (i > -1) { pushed = modalStack[i].pushed; modalStack.splice(i, 1); }
+    const m = $(id);
+    m.classList.remove('show');
+    setTimeout(function () { if (!m.classList.contains('show')) m.classList.remove('open'); }, 280);
+    if (!fromPop && pushed) { popSkip++; try { history.back(); } catch (e) { popSkip--; } }
+}
+window.addEventListener('popstate', function () {
+    if (popSkip > 0) { popSkip--; return; }
+    const top = modalStack[modalStack.length - 1];
+    if (top) {
+        if (top.id === 'modal-add-tx') closeAddModal(true);
+        else if (top.id === 'modal-gold') closeGoldModal(true);
+        else if (top.id === 'modal-confirm') closeConfirm(true);
+        else closeModal(top.id, true);
+    }
+});
+
+/* ---------- i18n ---------- */
+const i18n = {
+    my: {
+        app_title: 'Finance Tracker', settings_title: 'Settings',
+        sub_finance: 'ကိုယ်ရေးကိုယ်တာ ဝင်ငွေ၊ ထွက်ငွေ', sub_xearn: 'Ad network ဝင်ငွေ အစီရင်ခံစာ', sub_settings: 'ပြင်ဆင်ချက်များ',
+        balance: 'လက်ကျန်ငွေ', income: 'ဝင်ငွေ', expense: 'ထွက်ငွေ', add_income: 'ဝင်ငွေထည့်မည်', add_expense: 'ထွက်ငွေထည့်မည်',
+        records: 'မှတ်တမ်းများ', no_records: 'မှတ်တမ်းမရှိသေးပါ', no_records_hint: 'အပေါ်က ခလုတ်ဖြင့် ပထမဆုံး စာရင်းကို ထည့်ပါ',
+        today: 'ဒီနေ့', yesterday: 'မနေ့က',
+        gold_title: 'ရွှေစုဆောင်းမှု', kyatthar_unit: 'ကျပ်သား', gold_modal_title: 'ရွှေစုဆောင်းမှု မှတ်တမ်း',
+        gold_modal_desc: 'လက်ရှိ စုဆောင်းထားသော ရွှေအလေးချိန် (ကျပ်သား) ကို ရိုက်ထည့်ပါ။ ၁ ကျပ်သား = သိန်း ၁၀၀ နှုန်းဖြင့် တွက်ပေးပါမည်။',
+        theme_title: 'အပြင်အဆင်', theme_light: 'အလင်း', theme_dark: 'အမှောင်', lang_title: 'ဘာသာစကား', account: 'အကောင့်',
+        login_desc: 'Cloud တွင် ဒေတာများ လုံခြုံစွာသိမ်းဆည်းရန် Email ဖြင့် အကောင့်ဝင်ပါ။',
+        api_keys: 'Xearn API Keys', save_keys: 'Keys သိမ်းမည်',
+        modal_add_title: 'စာရင်းအသစ်သွင်းရန်', modal_edit_title: 'မှတ်တမ်းပြင်ဆင်ရန်', date: 'ရက်စွဲ', amount: 'ငွေပမာဏ', desc: 'အကြောင်းအရာ',
+        save_btn: 'သိမ်းမည်', update_btn: 'ပြင်ဆင်မည်', save_xearn: 'မှတ်တမ်းသိမ်းမည်', xearn_history: 'Xearn မှတ်တမ်းများ',
+        cancel: 'မလုပ်တော့ပါ', delete: 'ဖျက်မည်', confirm_del: 'ဖျက်ရန် သေချာပါသလား?', confirm_del_desc: 'ဖျက်လိုက်ပါက ပြန်လည်ရယူနိုင်မည် မဟုတ်ပါ။',
+        nav_finance: 'Finance', nav_xearn: 'Xearn', nav_settings: 'Settings',
+        cat_oway: 'အိုးဝေ', cat_betel: 'ကွမ်းဖိုး', cat_fam: 'မိသားစုထောက်ပံ့', cat_don: 'အလှူအဒါန်း', cat_sib: 'ညီညီမမုန့်ဖိုး', cat_lend: 'သူများကိုချေးငွေ',
+        cat_food: 'အစားအသောက်', cat_health: 'ကျန်းမာရေး', cat_home: 'အိမ်အသုံး', cat_transport: 'သွားရေးလာရေး', cat_misc: 'ထွေထွေ'
+    },
+    en: {
+        app_title: 'Finance Tracker', settings_title: 'Settings',
+        sub_finance: 'Personal income & expenses', sub_xearn: 'Ad network earnings report', sub_settings: 'Preferences',
+        balance: 'Balance', income: 'Income', expense: 'Expense', add_income: 'Add income', add_expense: 'Add expense',
+        records: 'History', no_records: 'No records yet', no_records_hint: 'Use the buttons above to add your first entry',
+        today: 'Today', yesterday: 'Yesterday',
+        gold_title: 'Gold savings', kyatthar_unit: 'Kyatthar', gold_modal_title: 'Gold savings record',
+        gold_modal_desc: 'Enter the total gold you hold in Kyatthar. Valued at 1 Kyatthar = 10,000,000 MMK.',
+        theme_title: 'Appearance', theme_light: 'Light', theme_dark: 'Dark', lang_title: 'Language', account: 'Account',
+        login_desc: 'Sign in with Email to securely save your data in the cloud.',
+        api_keys: 'Xearn API Keys', save_keys: 'Save keys',
+        modal_add_title: 'New entry', modal_edit_title: 'Edit entry', date: 'Date', amount: 'Amount', desc: 'Description',
+        save_btn: 'Save', update_btn: 'Update', save_xearn: 'Save record', xearn_history: 'Xearn history',
+        cancel: 'Cancel', delete: 'Delete', confirm_del: 'Delete this record?', confirm_del_desc: 'This cannot be undone.',
+        nav_finance: 'Finance', nav_xearn: 'Xearn', nav_settings: 'Settings',
+        cat_oway: 'Oway', cat_betel: 'Betel nut', cat_fam: 'Family support', cat_don: 'Donation', cat_sib: 'Siblings allowance', cat_lend: 'Lent money',
+        cat_food: 'Food & drinks', cat_health: 'Health', cat_home: 'Household', cat_transport: 'Transport', cat_misc: 'Misc'
+    }
+};
+let currentLang = localStorage.getItem('app_lang') || 'my';
+if (!i18n[currentLang]) currentLang = 'my';
+let currentTheme = localStorage.getItem('app_theme') || 'dark';
+
+const CATS = [
+    { key: 'cat_oway', fallback: 'အိုးဝေ', match: ['အိုးဝေ', 'oway'], icon: 'fa-taxi', rgb: '245,158,11' },
+    { key: 'cat_betel', fallback: 'ကွမ်းဖိုး', match: ['ကွမ်း', 'betel'], icon: 'fa-leaf', rgb: '16,185,129' },
+    { key: 'cat_food', fallback: 'အစားအသောက်', match: ['အစားအသောက်', 'food'], icon: 'fa-utensils', rgb: '249,115,22' },
+    { key: 'cat_fam', fallback: 'မိသားစုထောက်ပံ့', match: ['မိသားစု', 'family'], icon: 'fa-people-roof', rgb: '59,130,246' },
+    { key: 'cat_don', fallback: 'အလှူအဒါန်း', match: ['အလှူ', 'donation'], icon: 'fa-hand-holding-heart', rgb: '236,72,153' },
+    { key: 'cat_sib', fallback: 'ညီညီမမုန့်ဖိုး', match: ['ညီ', 'sibling'], icon: 'fa-cookie-bite', rgb: '139,92,246' },
+    { key: 'cat_lend', fallback: 'သူများကိုချေးငွေ', match: ['ချေး', 'lent', 'lend'], icon: 'fa-handshake', rgb: '6,182,212' },
+    { key: 'cat_health', fallback: 'ကျန်းမာရေး', match: ['ကျန်းမာ', 'health'], icon: 'fa-heart-pulse', rgb: '244,63,94' },
+    { key: 'cat_home', fallback: 'အိမ်အသုံး', match: ['အိမ်', 'household'], icon: 'fa-house', rgb: '99,102,241' },
+    { key: 'cat_transport', fallback: 'သွားရေးလာရေး', match: ['သွားရေး', 'transport'], icon: 'fa-bus', rgb: '20,184,166' },
+    { key: 'cat_misc', fallback: 'ထွေထွေ', match: ['ထွေထွေ', 'misc'], icon: 'fa-ellipsis', rgb: '100,116,139' }
+];
+function catMeta(t) {
+    const d = (t.desc || '').toLowerCase();
+    if (t.category === 'expense') {
+        for (let i = 0; i < CATS.length; i++) {
+            if (CATS[i].match.some(function (m) { return d.includes(m.toLowerCase()); })) return CATS[i];
+        }
+        return { icon: 'fa-arrow-trend-down', rgb: '251,113,133' };
+    }
+    return { icon: 'fa-arrow-trend-up', rgb: '52,211,153' };
+}
+
+function buildQuickChips() {
+    $('quick-categories').innerHTML = CATS.map(function (c) {
+        return '<button type="button" class="cat-chip" style="--rgb:' + c.rgb + '" onclick="setDesc(\'' + c.key + '\')"><i class="fa-solid ' + c.icon + '"></i><span data-i18n="' + c.key + '">' + escHtml(c.fallback) + '</span></button>';
     }).join('');
-  }
+}
 
-  function jsonp(url) {
-    return new Promise((resolve, reject) => {
-      const cb = 'xp_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
-      const s = document.createElement('script');
-      const done = () => { clearTimeout(timer); s.remove(); window[cb] = () => {}; };
-      const timer = setTimeout(() => { done(); reject(new Error('အချိန်ကျော်သွားပါပြီ')); }, 12000);
-      window[cb] = d => { done(); resolve(d); };
-      s.onerror = () => { done(); reject(new Error('ချိတ်ဆက်မှု မအောင်မြင်ပါ')); };
-      s.src = url + '&callback=' + cb;
-      document.body.appendChild(s);
+/* ---------- theme / language ---------- */
+function setTheme(theme) {
+    currentTheme = theme;
+    localStorage.setItem('app_theme', theme);
+    document.body.classList.toggle('dark-mode', theme === 'dark');
+    $('header-theme-icon').className = 'fa-solid ' + (theme === 'dark' ? 'fa-sun' : 'fa-moon');
+    $('theme-light').classList.toggle('on', theme === 'light');
+    $('theme-dark').classList.toggle('on', theme === 'dark');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#080D1B' : '#F2F4F9');
+}
+function toggleTheme() {
+    setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    const b = $('theme-btn'); b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin');
+}
+function updateHeader() {
+    const L = i18n[currentLang];
+    const titles = { finance: L.app_title, xearn: 'Xearn Reports', settings: L.settings_title };
+    $('app-title').innerText = titles[currentTab];
+    $('app-sub').innerText = L['sub_' + currentTab];
+}
+function setLang(lang) {
+    if (!i18n[lang]) lang = 'my';
+    currentLang = lang;
+    localStorage.setItem('app_lang', lang);
+    $('lang-my').classList.toggle('on', lang === 'my');
+    $('lang-en').classList.toggle('on', lang === 'en');
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+        const v = i18n[currentLang][el.getAttribute('data-i18n')];
+        if (v !== undefined) el.innerText = v;
     });
-  }
+    document.documentElement.lang = lang;
+    updateHeader();
+    updateFinanceDashboard();
+    updateXearnList();
+    updateAccountUI(currentUser);
+}
 
-  function parse(res, date) {
-    let items = Array.isArray(res) ? res : (res.items || res.data || res.stats || res.result || [res]);
-    if (!Array.isArray(items)) items = items.items || items.data || [items];
-    if (res.error || res.status === 'error') throw new Error('API Error — Key ကို စစ်ပါ');
-    const sameDay = items.filter(i => String(i.date || i.day || '').startsWith(date));
-    if (sameDay.length) items = sameDay;
-    const sum = keys => items.reduce((total, i) => {
-      const k = keys.find(k => i[k] != null);
-      return k ? (total || 0) + (parseFloat(i[k]) || 0) : total;
-    }, null);
-    return {
-      rev: sum(['revenue', 'earnings', 'income', 'profit', 'amount', 'money']) || 0,
-      imp: sum(['impressions', 'impression', 'imps', 'shows', 'views']),
-      clk: sum(['clicks', 'click']),
-      cpm: items.length === 1 && items[0].cpm != null ? parseFloat(items[0].cpm) : null
+/* ---------- navigation ---------- */
+let playTimer;
+const TAB_INDEX = { finance: 0, xearn: 1, settings: 2 };
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-content').forEach(function (t) { t.classList.remove('active', 'play'); });
+    const v = $('view-' + tab);
+    v.classList.add('active'); void v.offsetWidth; v.classList.add('play');
+    clearTimeout(playTimer); playTimer = setTimeout(function () { v.classList.remove('play'); }, 1400);
+    Object.keys(TAB_INDEX).forEach(function (k) { $('nav-' + k).classList.toggle('on', k === tab); });
+    $('dock-ind').style.transform = 'translateX(' + (TAB_INDEX[tab] * 100) + '%)';
+    updateHeader();
+    $('main').scrollTo({ top: 0 });
+    const c = $('credit'); c.classList.remove('go'); void c.offsetWidth; c.classList.add('go');
+    if (tab === 'xearn') fetchXearnData(true);
+}
+
+/* ---------- animated numbers ---------- */
+function countTo(el, from, to, dec, prefix) {
+    const fmt = function (v) {
+        const s = dec ? Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : Math.round(Math.abs(v)).toLocaleString('en-US');
+        return (v < 0 ? '-' : '') + (prefix || '') + s;
     };
-  }
+    if (reduceMotion || from === to) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 900;
+    (function step(now) {
+        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(from + (to - from) * e);
+        if (p < 1) requestAnimationFrame(step);
+    })(t0);
+}
 
-  window.fetchXearnData = async function (isAuto) {
-    const date = el('xearn-date').value;
-    const active = NETS.filter(n => localStorage.getItem(n.key));
-    const run = ++seq;
-    state = {};
-    if (!active.length) {
-      busy = false;
-      render();
-      if (!isAuto) showToast('Settings တွင် API Keys ထည့်ပေးပါ', 'fa-key');
-      return;
+/* ---------- gold ---------- */
+function openGoldModal() {
+    $('gold-input').value = goldKyatthar > 0 ? goldKyatthar : '';
+    openModal('modal-gold');
+}
+function closeGoldModal(fromPop) { closeModal('modal-gold', fromPop); }
+function saveGoldAsset() {
+    const val = parseFloat($('gold-input').value);
+    goldKyatthar = isNaN(val) || val < 0 ? 0 : val;
+    localStorage.setItem('gold_savings', goldKyatthar);
+    if (currentUser) {
+        db.collection('users').doc(currentUser.uid).collection('assets').doc('gold').set({ kyatthar: goldKyatthar, timestamp: Date.now() }).catch(function (err) { console.log(err); });
     }
-    busy = true;
-    el('xearn-refresh-icon').classList.add('fa-spin');
-    await Promise.all(active.map(async n => {
-      const token = localStorage.getItem(n.key);
-      const cacheKey = `xp_${n.id}_${date}_${token.slice(-6)}`;
-      let cached = null;
-      try { cached = JSON.parse(localStorage.getItem(cacheKey)); } catch (e) {}
-      state[n.id] = Object.assign({}, cached, { loading: true }); // cache ကို ချက်ချင်းပြ
-      render();
-      try {
-        const res = await jsonp(`${GAS_URL}?network=${n.net}&token=${encodeURIComponent(token)}&date=${date}`);
-        console.log('[Xearn]', n.name, res);
-        const data = parse(res, date);
-        if (run !== seq) return;
-        state[n.id] = data;
-        try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (e) {}
-      } catch (err) {
-        if (run !== seq) return;
-        state[n.id] = Object.assign({}, cached, { error: err.message });
-      }
-      render();
-    }));
-    if (run !== seq) return;
-    busy = false;
-    el('xearn-refresh-icon').classList.remove('fa-spin');
-    if (!isAuto) showToast('ဒေတာ ရယူပြီးပါပြီ', 'fa-check-circle');
-  };
+    updateFinanceDashboard();
+    closeGoldModal();
+    showToast('ရွှေစုဆောင်းမှု မှတ်တမ်းတင်ပြီးပါပြီ', 'fa-ring');
+}
 
-  window.saveXearnReport = async function () {
-    if (!currentUser) return showToast('Google အကောင့်ဖြင့် အရင်ဝင်ပါ', 'fa-user-lock');
-    if (busy || Object.values(state).some(s => s.error)) return showToast('ဒေတာ မစုံသေးပါ၊ Refresh လုပ်ပါ', 'fa-circle-exclamation');
-    const t = totals(), date = el('xearn-date').value;
-    if (t.rev <= 0) return showToast('ဝင်ငွေ $0 ဖြစ်နေပါသည်', 'fa-circle-exclamation');
-    const doc = { date, total: t.rev, stats: {}, timestamp: Date.now() };
-    NETS.forEach(n => {
-      const s = state[n.id] || {};
-      doc[n.id] = usd(s.rev);
-      doc.stats[n.id] = { rev: s.rev || 0, imp: s.imp ?? null, clk: s.clk ?? null, cpm: s.cpm ?? null };
+/* ---------- confirm ---------- */
+let confirmCb = null;
+function openConfirm(title, desc, cb) {
+    $('confirm-title').innerText = title;
+    $('confirm-desc').innerText = desc;
+    confirmCb = cb;
+    openModal('modal-confirm');
+}
+function closeConfirm(fromPop) { closeModal('modal-confirm', fromPop); confirmCb = null; }
+$('btn-confirm-action').addEventListener('click', function () { const cb = confirmCb; closeConfirm(); if (cb) cb(); });
+
+/* ---------- entries ---------- */
+function setEntryType(v) {
+    $('entry-type').value = v;
+    $('seg-income').classList.toggle('on', v === 'income');
+    $('seg-expense').classList.toggle('on', v === 'expense');
+    $('quick-categories').classList.toggle('hidden', v !== 'expense');
+}
+function setDesc(key) {
+    const c = CATS.filter(function (x) { return x.key === key; })[0];
+    $('entry-desc').value = i18n[currentLang][key] || (c && c.fallback) || '';
+}
+function todayStr() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+
+function openAddModal(ctx) {
+    $('entry-id').value = '';
+    $('add-form').reset();
+    $('entry-date').value = todayStr();
+    setEntryType(ctx === 'expense' ? 'expense' : 'income');
+    $('modal-title').innerText = i18n[currentLang].modal_add_title;
+    $('btn-save-text').innerText = i18n[currentLang].save_btn;
+    openModal('modal-add-tx');
+    setTimeout(function () { $('entry-amount').focus(); }, 380);
+}
+function closeAddModal(fromPop) { closeModal('modal-add-tx', fromPop); }
+
+function editTransaction(id) {
+    const t = transactions.find(function (x) { return x.id === id; });
+    if (!t) return;
+    openAddModal(t.category === 'expense' ? 'expense' : 'income');
+    $('entry-id').value = t.id;
+    $('entry-amount').value = t.amount;
+    $('entry-desc').value = t.desc;
+    $('entry-date').value = t.date;
+    $('modal-title').innerText = i18n[currentLang].modal_edit_title;
+    $('btn-save-text').innerText = i18n[currentLang].update_btn;
+}
+
+function ymd(s) { const p = String(s || '').split('-'); return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1); }
+function dayLabel(s) {
+    const L = i18n[currentLang], d = ymd(s), n = new Date();
+    const diff = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    if (diff === 0) return L.today;
+    if (diff === 1) return L.yesterday;
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+const fmtMMK = function (n) { return Math.round(n).toLocaleString('en-US'); };
+let prevBalance = 0;
+
+function updateFinanceDashboard() {
+    const L = i18n[currentLang];
+    const mine = transactions.filter(isPersonal);
+    let inc = 0, exp = 0;
+    mine.forEach(function (t) {
+        const a = parseFloat(t.amount) || 0;
+        if (t.category === 'income') inc += a; else if (t.category === 'expense') exp += a;
     });
-    // ရက်စွဲကို ID ထားသဖြင့် တစ်ရက်တည်း ထပ်မသိမ်းပါ
-    db.collection('users').doc(currentUser.uid).collection('xearn_earnings').doc(date).set(doc)
-      .catch(() => showToast('သိမ်း၍မရပါ', 'fa-triangle-exclamation'));
-    showToast('Xearn မှတ်တမ်း သိမ်းပြီးပါပြီ', 'fa-check-circle');
-  };
+    const balance = inc - exp;
+    const goldValue = goldKyatthar * 10000000;
 
-  window.updateXearnList = function () {
-    const list = el('xearn-history-list');
-    const sum = xearnData.slice(0, 7).reduce((a, d) => a + (parseFloat(d.total) || 0), 0);
-    if (!xearnData.length) {
-      list.innerHTML = '<div class="xp-card xp-note">မှတ်တမ်းမရှိသေးပါ။ အပေါ်က ခလုတ်ဖြင့် သိမ်းပါ။</div>';
-      return;
+    $('dashboard-cards').innerHTML =
+        '<div class="hero rise" style="--i:0">' +
+            '<div class="hero-label"><i class="fa-solid fa-wallet"></i>' + L.balance + '</div>' +
+            '<div class="hero-amt"><span id="hero-balance">0</span><small>Ks</small></div>' +
+            '<div class="hero-stats">' +
+                '<div class="stat"><span class="ic in"><i class="fa-solid fa-arrow-down"></i></span><div style="min-width:0"><small>' + L.income + '</small><b>' + fmtMMK(inc) + '</b></div></div>' +
+                '<div class="stat"><span class="ic out"><i class="fa-solid fa-arrow-up"></i></span><div style="min-width:0"><small>' + L.expense + '</small><b>' + fmtMMK(exp) + '</b></div></div>' +
+            '</div>' +
+        '</div>' +
+        '<div class="qa-row rise" style="--i:1">' +
+            '<button class="qa in" onclick="openAddModal(\'income\')"><i class="fa-solid fa-plus"></i>' + L.add_income + '</button>' +
+            '<button class="qa out" onclick="openAddModal(\'expense\')"><i class="fa-solid fa-minus"></i>' + L.add_expense + '</button>' +
+        '</div>' +
+        '<button class="gold-card rise" style="--i:2" onclick="openGoldModal()">' +
+            '<div class="gold-ic"><i class="fa-solid fa-ring"></i></div>' +
+            '<div class="gold-main"><small>' + L.gold_title + '</small><b>' + goldKyatthar + ' ' + L.kyatthar_unit + '</b><span>' + fmtMMK(goldValue) + ' Ks</span></div>' +
+            '<i class="fa-solid fa-pen" style="color:var(--gold1);font-size:13px"></i>' +
+        '</button>';
+    countTo($('hero-balance'), prevBalance, balance, 0);
+    prevBalance = balance;
+
+    const list = $('history-list');
+    if (!mine.length) {
+        list.innerHTML = '<div class="empty rise" style="--i:5"><i class="fa-solid fa-receipt"></i><b style="display:block;color:var(--ink);margin-bottom:2px">' + L.no_records + '</b>' + L.no_records_hint + '</div>';
+        return;
     }
-    list.innerHTML = `<div class="xp-card xp-head"><div class="xp-name">နောက်ဆုံး မှတ်တမ်း ၇ ခု</div>
-      <div class="xp-rev">${usd(sum)}<span>${mmk(sum)}</span></div></div>` +
-      xearnData.map(d => `<div class="xp-card"><div class="xp-head">
-        <div class="xp-name">${new Date(d.date).toLocaleDateString('en-GB')}
-          <button class="xp-del" aria-label="Delete" onclick="deleteXearnRecord('${esc(d.id)}')"><i class="fa-solid fa-trash"></i></button></div>
-        <div class="xp-rev">${usd(d.total)}<span>${mmk(d.total)}</span></div></div>
-        ${NETS.map(n => {
-          const s = d.stats && d.stats[n.id];
-          return `<div class="xp-row"><b>${n.name} ${esc(d[n.id])}</b><span>${s ? `Imp ${int(s.imp)}, Clk ${int(s.clk)}, CPM ${cpm(s)}` : ''}</span></div>`;
-        }).join('')}</div>`).join('');
-  };
+    const sorted = mine.slice().sort(function (a, b) { return ymd(b.date) - ymd(a.date) || (b.timestamp || 0) - (a.timestamp || 0); });
+    let html = '', lastDay = '', n = 0;
+    sorted.forEach(function (t) {
+        if (t.date !== lastDay) { lastDay = t.date; html += '<div class="grp">' + escHtml(dayLabel(t.date)) + '</div>'; }
+        const m = catMeta(t), isInc = t.category === 'income', amt = parseFloat(t.amount) || 0;
+        html += '<div class="row rise" style="--i:' + Math.min(5 + n++, 14) + '">' +
+            '<div class="chip" style="--rgb:' + m.rgb + '"><i class="fa-solid ' + m.icon + '"></i></div>' +
+            '<div class="row-main"><div class="row-title">' + escHtml(t.desc) + '</div><div class="row-meta">' + (isInc ? L.income : L.expense) + '</div></div>' +
+            '<div class="row-end"><div class="row-amt ' + (isInc ? 'pos' : 'neg') + '">' + (isInc ? '+' : '-') + fmtMMK(amt) + ' Ks</div>' +
+            '<div class="row-acts"><button class="mini" aria-label="Edit" onclick="editTransaction(\'' + escHtml(t.id) + '\')"><i class="fa-solid fa-pen"></i></button>' +
+            '<button class="mini" aria-label="Delete" onclick="deleteTransaction(\'' + escHtml(t.id) + '\')"><i class="fa-solid fa-trash"></i></button></div></div>' +
+        '</div>';
+    });
+    list.innerHTML = html;
+}
 
-  el('xp-refresh').onclick = () => fetchXearnData(false);
-  el('xearn-date').onchange = () => fetchXearnData(true);
-  el('btn-save-xearn').onclick = () => saveXearnReport();
-  render();
-  updateXearnList();
+function saveTransaction(e) {
+    e.preventDefault();
+    const id = $('entry-id').value;
+    const amount = parseFloat($('entry-amount').value);
+    if (!amount || amount <= 0) return showToast('ပမာဏ မှန်ကန်စွာ ထည့်ပါ', 'fa-circle-exclamation');
+    const data = {
+        wallet: 'personal', category: $('entry-type').value, currency: 'MMK', amount: amount,
+        desc: $('entry-desc').value.trim(), date: $('entry-date').value, timestamp: Date.now()
+    };
+    const btn = $('btn-save-tx'), txt = $('btn-save-text'), ico = $('icon-save-tx');
+    const original = txt.innerText;
+    btn.disabled = true; txt.innerText = '...'; ico.className = 'fa-solid fa-spinner fa-spin';
+    const done = function () {
+        btn.dataset.ok = '1'; ico.className = 'fa-solid fa-check-circle'; txt.innerText = '✓';
+        setTimeout(function () {
+            closeAddModal();
+            setTimeout(function () { delete btn.dataset.ok; btn.disabled = false; ico.className = 'fa-solid fa-check'; txt.innerText = original; }, 320);
+        }, 650);
+    };
+    if (currentUser) {
+        const col = db.collection('users').doc(currentUser.uid).collection('transactions');
+        (id ? col.doc(id).update(data) : col.add(data)).catch(function (err) { console.log(err); });
+    } else {
+        if (id) {
+            const i = transactions.findIndex(function (t) { return t.id === id; });
+            if (i > -1) transactions[i] = Object.assign({}, transactions[i], data);
+        } else { data.id = Date.now().toString(); transactions.push(data); }
+        localStorage.setItem('finance_data', JSON.stringify(transactions));
+        updateFinanceDashboard();
+    }
+    done();
+}
+
+function deleteTransaction(id) {
+    const L = i18n[currentLang];
+    openConfirm(L.confirm_del, L.confirm_del_desc, function () {
+        if (currentUser) {
+            db.collection('users').doc(currentUser.uid).collection('transactions').doc(id).delete();
+        } else {
+            transactions = transactions.filter(function (t) { return t.id !== id; });
+            localStorage.setItem('finance_data', JSON.stringify(transactions));
+            updateFinanceDashboard();
+        }
+        showToast('မှတ်တမ်းဖျက်ပြီးပါပြီ', 'fa-trash-can');
+    });
+}
+
+function saveApiKeys() {
+    localStorage.setItem('api-as', $('api-as').value);
+    localStorage.setItem('api-oc', $('api-oc').value);
+    localStorage.setItem('api-cd', $('api-cd').value);
+    showToast('API Keys Saved!', 'fa-circle-check');
+}
+function deleteXearnRecord(id) {
+    const L = i18n[currentLang];
+    openConfirm(L.confirm_del, L.confirm_del_desc, function () {
+        if (currentUser) db.collection('users').doc(currentUser.uid).collection('xearn_earnings').doc(id).delete();
+        showToast('မှတ်တမ်းဖျက်ပြီးပါပြီ', 'fa-trash-can');
+    });
+}
+
+/* ---------- account popup ---------- */
+const AUTH_T = {
+    my: { login_tab: 'အကောင့်ဝင်မည်', signup_tab: 'အကောင့်ဖွင့်မည်', login_btn: 'အကောင့်ဝင်မည်', signup_btn: 'အကောင့်ဖွင့်မည်',
+          forgot: 'Password မေ့နေလား?', logout: 'အကောင့်ထွက်မည်', logged_as: 'ဝင်ထားသော Email', synced: 'Cloud တွင် သိမ်းဆည်းနေပါသည်',
+          acc_login: 'အကောင့်ဝင်ရန်', acc_hint: 'Email ဖြင့် ဝင်ပြီး Cloud တွင် သိမ်းပါ', email: 'Email', pass: 'Password (အနည်းဆုံး ၆ လုံး)', pass2: 'Password ထပ်ရိုက်ပါ' },
+    en: { login_tab: 'Sign in', signup_tab: 'Create account', login_btn: 'Sign in', signup_btn: 'Create account',
+          forgot: 'Forgot password?', logout: 'Sign out', logged_as: 'Signed in as', synced: 'Synced to the cloud',
+          acc_login: 'Sign in', acc_hint: 'Use Email to save data in the cloud', email: 'Email', pass: 'Password (min 6 characters)', pass2: 'Confirm password' }
+};
+let authMode = 'login', authBusy = false;
+
+function applyAuthText() {
+    const T = AUTH_T[currentLang] || AUTH_T.my;
+    document.querySelectorAll('[data-at]').forEach(function (el) { const v = T[el.getAttribute('data-at')]; if (v !== undefined) el.innerText = v; });
+    document.querySelectorAll('[data-atp]').forEach(function (el) { const v = T[el.getAttribute('data-atp')]; if (v !== undefined) el.placeholder = v; });
+}
+function updateAccountUI(user) {
+    const initial = user && user.email ? user.email.charAt(0).toUpperCase() : '';
+    $('header-user-icon').innerHTML = user ? initial : '<i class="fa-solid fa-user"></i>';
+    $('header-user-dot').classList.toggle('hidden', !user);
+    const title = $('acc-title'), sub = $('acc-sub'), av = $('acc-avatar');
+    if (user) {
+        title.removeAttribute('data-at'); title.innerText = user.email || 'User';
+        sub.setAttribute('data-at', 'synced'); av.innerHTML = initial;
+    } else {
+        title.setAttribute('data-at', 'acc_login'); sub.setAttribute('data-at', 'acc_hint');
+        av.innerHTML = '<i class="fa-solid fa-user"></i>';
+    }
+    applyAuthText();
+}
+function authMsg(text, type) {
+    const el = $('auth-msg');
+    if (!text) { el.className = 'msg hidden'; el.innerText = ''; return; }
+    el.innerText = text; el.className = 'msg ' + (type === 'ok' ? 'ok' : 'err');
+}
+function authErrText(err) {
+    const m = {
+        'auth/invalid-email': 'Email ပုံစံ မမှန်ပါ',
+        'auth/user-not-found': 'ဤ Email ဖြင့် အကောင့်မရှိပါ၊ "အကောင့်ဖွင့်မည်" ကို နှိပ်ပါ',
+        'auth/wrong-password': 'Password မှားနေပါသည်',
+        'auth/invalid-credential': 'Email သို့မဟုတ် Password မှားနေပါသည်',
+        'auth/invalid-login-credentials': 'Email သို့မဟုတ် Password မှားနေပါသည်',
+        'auth/email-already-in-use': 'ဤ Email ဖြင့် အကောင့်ရှိပြီးသားပါ၊ "အကောင့်ဝင်မည်" ကို သုံးပါ',
+        'auth/weak-password': 'Password အနည်းဆုံး ၆ လုံး ထားပါ',
+        'auth/too-many-requests': 'ကြိုးစားမှု များလွန်းသည်၊ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ',
+        'auth/network-request-failed': 'အင်တာနက် ချိတ်ဆက်မှု စစ်ပါ',
+        'auth/operation-not-allowed': 'Firebase Console → Authentication → Sign-in method တွင် Email/Password ကို Enable လုပ်ပါ',
+        'auth/unauthorized-domain': 'ဤ domain ကို Firebase → Authentication → Settings → Authorized domains တွင် ထည့်ပါ',
+        'auth/user-disabled': 'ဤအကောင့်ကို ပိတ်ထားပါသည်'
+    };
+    return m[err && err.code] || ('Error: ' + ((err && (err.code || err.message)) || 'unknown'));
+}
+function setAuthBusy(b) {
+    authBusy = b;
+    $('auth-submit').disabled = b;
+    $('auth-submit-icon').className = b ? 'fa-solid fa-spinner fa-spin' : (authMode === 'login' ? 'fa-solid fa-right-to-bracket' : 'fa-solid fa-user-plus');
+}
+function setAuthMode(mode) {
+    authMode = mode;
+    $('auth-tab-login').classList.toggle('on', mode === 'login');
+    $('auth-tab-signup').classList.toggle('on', mode === 'signup');
+    $('auth-confirm-wrap').classList.toggle('hidden', mode !== 'signup');
+    $('auth-forgot').classList.toggle('hidden', mode !== 'login');
+    $('auth-pass').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+    $('auth-submit-text').setAttribute('data-at', mode === 'login' ? 'login_btn' : 'signup_btn');
+    $('auth-submit-icon').className = mode === 'login' ? 'fa-solid fa-right-to-bracket' : 'fa-solid fa-user-plus';
+    authMsg('');
+    applyAuthText();
+}
+function togglePass(id, btn) {
+    const inp = $(id), show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.innerHTML = show ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+}
+function renderAuthView() {
+    const logged = !!currentUser;
+    $('auth-form-view').classList.toggle('hidden', logged);
+    $('auth-account-view').classList.toggle('hidden', !logged);
+    $('auth-sub').classList.toggle('hidden', logged);
+    if (logged) {
+        const em = currentUser.email || 'User';
+        $('auth-account-email').innerText = em;
+        $('auth-avatar').innerText = em.charAt(0).toUpperCase();
+    } else {
+        $('auth-pass').value = ''; $('auth-pass2').value = '';
+        setAuthMode('login');
+    }
+    applyAuthText();
+}
+function openAuthModal() { renderAuthView(); openModal('modal-auth'); }
+function closeAuthModal() { closeModal('modal-auth'); }
+
+function submitAuth(e) {
+    e.preventDefault();
+    if (authBusy) return;
+    const email = $('auth-email').value.trim(), pass = $('auth-pass').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg('Email ပုံစံ မမှန်ပါ', 'err');
+    if (pass.length < 6) return authMsg('Password အနည်းဆုံး ၆ လုံး ထည့်ပါ', 'err');
+    if (authMode === 'signup' && pass !== $('auth-pass2').value) return authMsg('Password နှစ်ခု မတူညီပါ', 'err');
+    authMsg('');
+    setAuthBusy(true);
+    const p = authMode === 'login' ? auth.signInWithEmailAndPassword(email, pass) : auth.createUserWithEmailAndPassword(email, pass);
+    p.catch(function (err) { console.log('auth error:', err); authMsg(authErrText(err), 'err'); })
+     .then(function () { setAuthBusy(false); });
+}
+function resetPassword() {
+    if (authBusy) return;
+    const email = $('auth-email').value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg('အပေါ်က Email ကွက်တွင် Email အရင်ထည့်ပါ', 'err');
+    authMsg('');
+    setAuthBusy(true);
+    auth.sendPasswordResetEmail(email)
+        .then(function () { authMsg('Password reset လင့်ခ်ကို ' + email + ' သို့ ပို့လိုက်ပါပြီ။ Inbox နှင့် Spam ကို စစ်ပါ။', 'ok'); })
+        .catch(function (err) { console.log('reset error:', err); authMsg(authErrText(err), 'err'); })
+        .then(function () { setAuthBusy(false); });
+}
+function signOutUser() {
+    signingOut = true;
+    auth.signOut().then(function () {
+        closeAuthModal();
+        showToast('အကောင့်ထွက်ပြီးပါပြီ', 'fa-right-from-bracket');
+    }).catch(function (err) { signingOut = false; authMsg(authErrText(err), 'err'); });
+}
+
+/* ---------- init ---------- */
+$('api-as').value = localStorage.getItem('api-as') || '';
+$('api-oc').value = localStorage.getItem('api-oc') || '';
+$('api-cd').value = localStorage.getItem('api-cd') || '';
+buildQuickChips();
+setTimeout(function () {
+    setTheme(currentTheme);
+    setLang(currentLang);
+    $('dock-ind').style.transform = 'translateX(0%)';
+    if (localStorage.getItem('api-as') || localStorage.getItem('api-oc') || localStorage.getItem('api-cd')) fetchXearnData(true);
+}, 60);
+</script>
+
+<script>
+/* ===================== Xearn reports ===================== */
+(function () {
+    const RATE = XEARN_RATE;
+    const NETS = [
+        { id: 'as', name: 'Adsterra', net: 'adsterra', key: 'api-as', color: '#F0556A' },
+        { id: 'oc', name: 'Onclicka', net: 'onclicka', key: 'api-oc', color: '#4C8DFF' },
+        { id: 'cd', name: 'Clickadilla', net: 'clickadilla', key: 'api-cd', color: '#2DD4A0' }
+    ];
+    const view = $('view-xearn');
+    let state = {}, seq = 0, busy = false, prevTotal = 0;
+
+    const usd = function (n) { return '$' + Number(n || 0).toFixed(2); };
+    const mmk = function (n) { return Math.round((n || 0) * RATE).toLocaleString('en-US') + ' Ks'; };
+    const int = function (n) { return n == null ? '—' : Math.round(n).toLocaleString('en-US'); };
+    const cpm = function (s) { return s.imp > 0 ? '$' + (s.rev / s.imp * 1000).toFixed(3) : (s.cpm != null ? '$' + s.cpm.toFixed(3) : '—'); };
+    const esc = function (v) { return String(v == null ? '—' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+    const today = function () { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+    view.innerHTML =
+        '<div class="datebar rise" style="--i:0"><label class="pill"><i class="fa-regular fa-calendar"></i><input type="date" id="xearn-date" aria-label="Date"></label>' +
+        '<button class="ib" id="xp-refresh" aria-label="Refresh"><i id="xearn-refresh-icon" class="fa-solid fa-rotate"></i></button></div>' +
+        '<div id="xp-hero" class="rise" style="--i:1"></div><div id="xp-nets"></div>' +
+        '<button id="btn-save-xearn" class="btn-gold rise" style="--i:5;margin:4px 0 4px"><i class="fa-solid fa-cloud-arrow-up"></i><span id="text-save-xearn" data-i18n="save_xearn">မှတ်တမ်းသိမ်းမည်</span></button>' +
+        '<div class="sec-title rise" style="--i:6"><span data-i18n="xearn_history">Xearn မှတ်တမ်းများ</span></div>' +
+        '<div id="xearn-history-list"></div>';
+    $('xearn-date').value = today();
+
+    const metrics = function (s) {
+        return '<div class="mx"><div><span>Impressions</span><b>' + int(s.imp) + '</b></div><div><span>Clicks</span><b>' + int(s.clk) + '</b></div><div><span>CPM</span><b>' + cpm(s) + '</b></div></div>';
+    };
+    function totals() {
+        const t = { rev: 0, imp: null, clk: null };
+        Object.keys(state).forEach(function (k) {
+            const s = state[k];
+            t.rev += s.rev || 0;
+            if (s.imp != null) t.imp = (t.imp || 0) + s.imp;
+            if (s.clk != null) t.clk = (t.clk || 0) + s.clk;
+        });
+        return t;
+    }
+    function render() {
+        const t = totals();
+        $('xp-hero').innerHTML = '<div class="hero"><div class="hero-label"><i class="fa-solid fa-chart-pie"></i>စုစုပေါင်း ဝင်ငွေ</div>' +
+            '<div class="hero-amt" id="x-total">' + usd(prevTotal) + '</div><div class="hero-sub">' + mmk(t.rev) + '</div>' +
+            '<span class="rate-chip">$1 = ' + RATE.toLocaleString('en-US') + ' Ks</span>' + metrics(t) + '</div>';
+        countTo($('x-total'), prevTotal, t.rev, 2, '$');
+        prevTotal = t.rev;
+        $('xp-nets').innerHTML = NETS.map(function (n, i) {
+            const s = state[n.id] || {};
+            const note = !localStorage.getItem(n.key) ? 'API Key မထည့်ရသေးပါ' : s.loading ? 'ရယူနေသည်…' : s.error ? esc(s.error) : '';
+            return '<div class="card net rise" style="--nc:' + n.color + ';--i:' + (2 + i) + '"><div class="net-head"><div><div class="net-name"><i></i>' + n.name + '</div>' +
+                '<span class="net-note">' + note + '</span></div><div class="net-rev">' + usd(s.rev) + '<span>' + mmk(s.rev) + '</span></div></div>' + metrics(s) + '</div>';
+        }).join('');
+    }
+
+    function jsonp(url) {
+        return new Promise(function (resolve, reject) {
+            const cb = 'xp_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+            const s = document.createElement('script');
+            const done = function () { clearTimeout(timer); s.remove(); window[cb] = function () {}; };
+            const timer = setTimeout(function () { done(); reject(new Error('အချိန်ကျော်သွားပါပြီ')); }, 12000);
+            window[cb] = function (d) { done(); resolve(d); };
+            s.onerror = function () { done(); reject(new Error('ချိတ်ဆက်မှု မအောင်မြင်ပါ')); };
+            s.src = url + '&callback=' + cb;
+            document.body.appendChild(s);
+        });
+    }
+    function parse(res, date) {
+        let items = Array.isArray(res) ? res : (res.items || res.data || res.stats || res.result || [res]);
+        if (!Array.isArray(items)) items = items.items || items.data || [items];
+        if (res.error || res.status === 'error') throw new Error('API Error — Key ကို စစ်ပါ');
+        const sameDay = items.filter(function (i) { return String(i.date || i.day || '').startsWith(date); });
+        if (sameDay.length) items = sameDay;
+        const sum = function (keys) {
+            return items.reduce(function (total, i) {
+                const k = keys.filter(function (k) { return i[k] != null; })[0];
+                return k ? (total || 0) + (parseFloat(i[k]) || 0) : total;
+            }, null);
+        };
+        return {
+            rev: sum(['revenue', 'earnings', 'income', 'profit', 'amount', 'money']) || 0,
+            imp: sum(['impressions', 'impression', 'imps', 'shows', 'views']),
+            clk: sum(['clicks', 'click']),
+            cpm: items.length === 1 && items[0].cpm != null ? parseFloat(items[0].cpm) : null
+        };
+    }
+
+    window.fetchXearnData = async function (isAuto) {
+        const date = $('xearn-date').value;
+        const active = NETS.filter(function (n) { return localStorage.getItem(n.key); });
+        const run = ++seq;
+        state = {};
+        if (!active.length) {
+            busy = false; render();
+            if (!isAuto) showToast('Settings တွင် API Keys ထည့်ပေးပါ', 'fa-key');
+            return;
+        }
+        busy = true;
+        $('xearn-refresh-icon').classList.add('fa-spin');
+        await Promise.all(active.map(async function (n) {
+            const token = localStorage.getItem(n.key);
+            const cacheKey = 'xp_' + n.id + '_' + date + '_' + token.slice(-6);
+            let cached = null;
+            try { cached = JSON.parse(localStorage.getItem(cacheKey)); } catch (e) {}
+            state[n.id] = Object.assign({}, cached, { loading: true });
+            render();
+            try {
+                const res = await jsonp(GAS_URL + '?network=' + n.net + '&token=' + encodeURIComponent(token) + '&date=' + date);
+                console.log('[Xearn]', n.name, res);
+                const data = parse(res, date);
+                if (run !== seq) return;
+                state[n.id] = data;
+                try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (e) {}
+            } catch (err) {
+                if (run !== seq) return;
+                state[n.id] = Object.assign({}, cached, { error: err.message });
+            }
+            render();
+        }));
+        if (run !== seq) return;
+        busy = false;
+        $('xearn-refresh-icon').classList.remove('fa-spin');
+        if (!isAuto) showToast('ဒေတာ ရယူပြီးပါပြီ', 'fa-circle-check');
+    };
+
+    window.saveXearnReport = async function () {
+        if (!currentUser) return showToast('အကောင့်ဖြင့် အရင်ဝင်ပါ', 'fa-user-lock');
+        if (busy || Object.keys(state).some(function (k) { return state[k].error; })) return showToast('ဒေတာ မစုံသေးပါ၊ Refresh လုပ်ပါ', 'fa-circle-exclamation');
+        const t = totals(), date = $('xearn-date').value;
+        if (t.rev <= 0) return showToast('ဝင်ငွေ $0 ဖြစ်နေပါသည်', 'fa-circle-exclamation');
+        const doc = { date: date, total: t.rev, stats: {}, timestamp: Date.now() };
+        NETS.forEach(function (n) {
+            const s = state[n.id] || {};
+            doc[n.id] = usd(s.rev);
+            doc.stats[n.id] = { rev: s.rev || 0, imp: s.imp == null ? null : s.imp, clk: s.clk == null ? null : s.clk, cpm: s.cpm == null ? null : s.cpm };
+        });
+        db.collection('users').doc(currentUser.uid).collection('xearn_earnings').doc(date).set(doc)
+            .catch(function () { showToast('သိမ်း၍မရပါ', 'fa-triangle-exclamation'); });
+        showToast('Xearn မှတ်တမ်း သိမ်းပြီးပါပြီ', 'fa-circle-check');
+    };
+
+    window.updateXearnList = function () {
+        const list = $('xearn-history-list');
+        if (!xearnData.length) {
+            list.innerHTML = '<div class="empty"><i class="fa-solid fa-chart-line"></i>မှတ်တမ်းမရှိသေးပါ။ အပေါ်က ခလုတ်ဖြင့် သိမ်းပါ။</div>';
+            return;
+        }
+        const sum = xearnData.slice(0, 7).reduce(function (a, d) { return a + (parseFloat(d.total) || 0); }, 0);
+        list.innerHTML = '<div class="card hist-sum"><div class="hist-d"><i class="fa-solid fa-sigma" style="color:var(--gold1)"></i>နောက်ဆုံး မှတ်တမ်း ၇ ခု</div>' +
+            '<div class="net-rev">' + usd(sum) + '<span>' + mmk(sum) + '</span></div></div>' +
+            xearnData.map(function (d) {
+                const lines = NETS.map(function (n) {
+                    const s = d.stats && d.stats[n.id];
+                    return '<div class="hist-line"><b>' + n.name + ' ' + esc(d[n.id]) + '</b><span>' + (s ? 'Imp ' + int(s.imp) + ' · Clk ' + int(s.clk) + ' · CPM ' + cpm(s) : '') + '</span></div>';
+                }).join('');
+                return '<div class="card"><div class="net-head" style="padding-left:0;margin-bottom:4px"><div class="hist-d"><i class="fa-regular fa-calendar-check" style="color:var(--gold1)"></i>' +
+                    new Date(d.date).toLocaleDateString('en-GB') + '<button class="mini" aria-label="Delete" onclick="deleteXearnRecord(\'' + esc(d.id) + '\')"><i class="fa-solid fa-trash"></i></button></div>' +
+                    '<div class="net-rev">' + usd(d.total) + '<span>' + mmk(d.total) + '</span></div></div>' + lines + '</div>';
+            }).join('');
+    };
+
+    $('xp-refresh').onclick = function () { fetchXearnData(false); };
+    $('xearn-date').onchange = function () { fetchXearnData(true); };
+    $('btn-save-xearn').onclick = function () { saveXearnReport(); };
+    render();
+    updateXearnList();
 })();
-    </script>
+</script>
 </body>
 </html>
