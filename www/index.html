@@ -1133,16 +1133,30 @@ setTimeout(function () {
     const int = function (n) { return n == null ? '—' : Math.round(n).toLocaleString('en-US'); };
     const cpm = function (s) { return s.imp > 0 ? '$' + (s.rev / s.imp * 1000).toFixed(3) : (s.cpm != null ? '$' + s.cpm.toFixed(3) : '—'); };
     const esc = function (v) { return String(v == null ? '—' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-    const today = function () { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+    /* The ad networks cut their day at 00:00 UTC (= 06:30 AM Myanmar time). TZ_OFF = minutes ahead of UTC used by the networks (0 = UTC). */
+    let TZ_OFF = 0;
+    try { const v = parseInt(localStorage.getItem('xp_tz'), 10); if (!isNaN(v)) TZ_OFF = v; } catch (e) {}
+    const DAY = 86400000, GRACE = 30 * 60000, STABLE = 10 * 60000;
+    const today = function () { return new Date(Date.now() + TZ_OFF * 60000).toISOString().slice(0, 10); };
+    const dayEnd = function (d) { return Date.parse(d + 'T00:00:00Z') + DAY - TZ_OFF * 60000; };
+    const addDays = function (d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10); };
+    const hhmm = function (ms) { return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
 
     view.innerHTML =
         '<div class="datebar rise" style="--i:0"><label class="pill"><i class="fa-regular fa-calendar"></i><input type="date" id="xearn-date" aria-label="Date"></label>' +
         '<button class="ib" id="xp-refresh" aria-label="Refresh"><i id="xearn-refresh-icon" class="fa-solid fa-rotate"></i></button></div>' +
+        '<div class="net-note rise" id="xp-daynote" style="--i:1;padding:0 4px 10px"></div>' +
         '<div id="xp-hero" class="rise" style="--i:1"></div><div id="xp-nets"></div>' +
         '<button id="btn-save-xearn" class="btn-gold rise" style="--i:5;margin:4px 0 4px"><i class="fa-solid fa-cloud-arrow-up"></i><span id="text-save-xearn" data-i18n="save_xearn">မှတ်တမ်းသိမ်းမည်</span></button>' +
+        '<div class="net-note rise" id="xp-auto" style="--i:6;padding:2px 4px 0;font-size:12px"></div>' +
         '<div class="sec-title rise" style="--i:6"><span data-i18n="xearn_history">Xearn မှတ်တမ်းများ</span></div>' +
         '<div id="xearn-history-list"></div>';
     $('xearn-date').value = today();
+    function dayNote() {
+        const nextReset = dayEnd(today());
+        $('xp-daynote').innerHTML = '<i class="fa-regular fa-clock" style="color:var(--gold1)"></i> Network နေ့သစ်ကို ' + hhmm(nextReset) + ' တွင် ပြောင်းပါသည် (UTC 00:00)';
+    }
+    dayNote();
 
     const metrics = function (s) {
         return '<div class="mx"><div><span>Impressions</span><b>' + int(s.imp) + '</b></div><div><span>Clicks</span><b>' + int(s.clk) + '</b></div><div><span>CPM</span><b>' + cpm(s) + '</b></div></div>';
@@ -1204,6 +1218,14 @@ setTimeout(function () {
         };
     }
 
+    async function fetchNet(n, date) {
+        const token = localStorage.getItem(n.key);
+        if (!token) throw new Error('API Key မထည့်ရသေးပါ');
+        const res = await jsonp(GAS_URL + '?network=' + n.net + '&token=' + encodeURIComponent(token) + '&date=' + date);
+        console.log('[Xearn]', n.name, date, res);
+        return parse(res, date);
+    }
+
     window.fetchXearnData = async function (isAuto) {
         const date = $('xearn-date').value;
         const active = NETS.filter(function (n) { return localStorage.getItem(n.key); });
@@ -1224,9 +1246,7 @@ setTimeout(function () {
             state[n.id] = Object.assign({}, cached, { loading: true });
             render();
             try {
-                const res = await jsonp(GAS_URL + '?network=' + n.net + '&token=' + encodeURIComponent(token) + '&date=' + date);
-                console.log('[Xearn]', n.name, res);
-                const data = parse(res, date);
+                const data = await fetchNet(n, date);
                 if (run !== seq) return;
                 state[n.id] = data;
                 try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (e) {}
@@ -1247,7 +1267,7 @@ setTimeout(function () {
         if (busy || Object.keys(state).some(function (k) { return state[k].error; })) return showToast('ဒေတာ မစုံသေးပါ၊ Refresh လုပ်ပါ', 'fa-circle-exclamation');
         const t = totals(), date = $('xearn-date').value;
         if (t.rev <= 0) return showToast('ဝင်ငွေ $0 ဖြစ်နေပါသည်', 'fa-circle-exclamation');
-        const doc = { date: date, total: t.rev, stats: {}, timestamp: Date.now() };
+        const doc = { date: date, total: t.rev, stats: {}, timestamp: Date.now(), final: false };
         NETS.forEach(function (n) {
             const s = state[n.id] || {};
             doc[n.id] = usd(s.rev);
@@ -1258,10 +1278,68 @@ setTimeout(function () {
         showToast('Xearn မှတ်တမ်း သိမ်းပြီးပါပြီ', 'fa-circle-check');
     };
 
+    /* ---- automatic end-of-day save: only when all 3 networks answer, the day is over, and the numbers have stopped changing ---- */
+    let finBusy = false, finTimer = null;
+    const autoMsg = function (t) { const el = $('xp-auto'); if (el) el.innerHTML = t ? '<i class="fa-solid fa-wand-magic-sparkles" style="color:var(--gold1)"></i> ' + t : ''; };
+    async function autoFinalize() {
+        if (finBusy || !currentUser) return;
+        if (NETS.some(function (n) { return !localStorage.getItem(n.key); })) { autoMsg('အလိုအလျောက်သိမ်းရန် API Key ၃ ခုလုံး ထည့်ပါ'); return; }
+        finBusy = true;
+        try {
+            const td = today();
+            for (let i = 1; i <= 3; i++) {
+                const d = addDays(td, -i);
+                const ex = xearnData.filter(function (x) { return x.id === d || x.date === d; })[0];
+                if (ex && ex.final === true) continue;
+                const ready = dayEnd(d) + GRACE;
+                if (Date.now() < ready) { autoMsg(d + ' စာရင်းကို ' + hhmm(ready) + ' နောက်ပိုင်း အလိုအလျောက် သိမ်းပါမည်'); continue; }
+                const got = {};
+                try {
+                    await Promise.all(NETS.map(async function (n) { got[n.id] = await fetchNet(n, d); }));
+                } catch (err) { autoMsg(d + ' ဒေတာ မစုံသေးပါ — နောက်မှ ပြန်စစ်ပါမည်'); continue; }
+                const rev = NETS.reduce(function (a, n) { return a + (got[n.id].rev || 0); }, 0);
+                if (rev <= 0) { autoMsg(d + ' ဝင်ငွေ $0 — မသိမ်းပါ'); continue; }
+                const sig = JSON.stringify(NETS.map(function (n) { const s = got[n.id]; return [Number(s.rev).toFixed(4), s.imp, s.clk]; }));
+                let pend = null;
+                try { pend = JSON.parse(localStorage.getItem('xp_pend_' + d)); } catch (e) {}
+                if (!pend || pend.sig !== sig) {
+                    try { localStorage.setItem('xp_pend_' + d, JSON.stringify({ sig: sig, t: Date.now() })); } catch (e) {}
+                    autoMsg(d + ' ဒေတာ အတည်ပြုနေသည် (၁၀ မိနစ်အတွင်း ပြောင်းမလာမှ သိမ်းမည်)');
+                    continue;
+                }
+                if (Date.now() - pend.t < STABLE) { autoMsg(d + ' ဒေတာ အတည်ပြုနေသည်…'); continue; }
+                const doc = { date: d, total: rev, stats: {}, timestamp: Date.now(), final: true, auto: true };
+                NETS.forEach(function (n) {
+                    const s = got[n.id];
+                    doc[n.id] = usd(s.rev);
+                    doc.stats[n.id] = { rev: s.rev || 0, imp: s.imp == null ? null : s.imp, clk: s.clk == null ? null : s.clk, cpm: s.cpm == null ? null : s.cpm };
+                });
+                await db.collection('users').doc(currentUser.uid).collection('xearn_earnings').doc(d).set(doc);
+                try { localStorage.removeItem('xp_pend_' + d); } catch (e) {}
+                autoMsg(d + ' စာရင်းကို အလိုအလျောက် သိမ်းပြီးပါပြီ ✓');
+                showToast(d + ' Xearn စာရင်း အလိုအလျောက်သိမ်းပြီး', 'fa-wand-magic-sparkles');
+            }
+        } catch (err) { console.log('autoFinalize:', err); }
+        finBusy = false;
+    }
+    function scheduleFin() { clearTimeout(finTimer); finTimer = setTimeout(autoFinalize, 1500); }
+    let lastDay = today();
+    setInterval(function () {
+        const td = today();
+        if (td !== lastDay) {
+            const inp = $('xearn-date');
+            if (inp.value === lastDay) { inp.value = td; fetchXearnData(true); }
+            lastDay = td; dayNote();
+        }
+        autoFinalize();
+    }, 5 * 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) scheduleFin(); });
+
     window.updateXearnList = function () {
+        scheduleFin();
         const list = $('xearn-history-list');
         if (!xearnData.length) {
-            list.innerHTML = '<div class="empty"><i class="fa-solid fa-chart-line"></i>မှတ်တမ်းမရှိသေးပါ။ အပေါ်က ခလုတ်ဖြင့် သိမ်းပါ။</div>';
+            list.innerHTML = '<div class="empty"><i class="fa-solid fa-chart-line"></i>မှတ်တမ်းမရှိသေးပါ။ နေ့ပြီးတာနဲ့ အလိုအလျောက် သိမ်းပါမည်။</div>';
             return;
         }
         const sum = xearnData.slice(0, 7).reduce(function (a, d) { return a + (parseFloat(d.total) || 0); }, 0);
@@ -1273,7 +1351,7 @@ setTimeout(function () {
                     return '<div class="hist-line"><b>' + n.name + ' ' + esc(d[n.id]) + '</b><span>' + (s ? 'Imp ' + int(s.imp) + ' · Clk ' + int(s.clk) + ' · CPM ' + cpm(s) : '') + '</span></div>';
                 }).join('');
                 return '<div class="card"><div class="net-head" style="padding-left:0;margin-bottom:4px"><div class="hist-d"><i class="fa-regular fa-calendar-check" style="color:var(--gold1)"></i>' +
-                    new Date(d.date).toLocaleDateString('en-GB') + '<button class="mini" aria-label="Delete" onclick="deleteXearnRecord(\'' + esc(d.id) + '\')"><i class="fa-solid fa-trash"></i></button></div>' +
+                    new Date(d.date).toLocaleDateString('en-GB') + (d.auto ? '<i class="fa-solid fa-wand-magic-sparkles" title="Auto" style="color:var(--gold1);font-size:11px;margin-left:2px"></i>' : '') + '<button class="mini" aria-label="Delete" onclick="deleteXearnRecord(\'' + esc(d.id) + '\')"><i class="fa-solid fa-trash"></i></button></div>' +
                     '<div class="net-rev">' + usd(d.total) + '<span>' + mmk(d.total) + '</span></div></div>' + lines + '</div>';
             }).join('');
     };
