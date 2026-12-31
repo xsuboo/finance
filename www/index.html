@@ -369,6 +369,44 @@ main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; padding
 .install img { width: 40px; height: 40px; border-radius: 12px; }
 .install .btn-i { background: var(--gold-fill); color: #1D1405; font-weight: 700; font-size: 12.5px; padding: 8px 16px; border-radius: 999px; }
 
+
+/* ---------- monthly report ---------- */
+.mrep { padding: 16px 16px 14px; }
+.mnav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.mnav .ib { width: 38px; height: 38px; border-radius: 12px; font-size: 13px; }
+.mtitle { text-align: center; line-height: 1.3; }
+.mtitle b { display: block; font-size: 16px; font-weight: 700; }
+.mtitle small { color: var(--mute); font-size: 11.5px; }
+.mtotal { font-size: 34px; font-weight: 800; letter-spacing: -.02em; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.msub { text-align: center; color: var(--gold1); font-weight: 700; font-size: 15px; }
+.mvs { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0 10px; font-size: 12px; color: var(--mute); flex-wrap: wrap; }
+.dchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.dchip i { font-size: 9px; }
+.dchip.up { background: var(--pos-bg); color: var(--pos); } .dchip.dn { background: var(--neg-bg); color: var(--neg); } .dchip.flat { background: var(--surface2); color: var(--mute); }
+.mchart { margin-top: 4px; padding: 8px 6px 0; border-radius: 16px; background: var(--surface2); border: 1px solid var(--line); }
+.mleg { display: flex; justify-content: center; gap: 16px; font-size: 11px; color: var(--mute); margin: 8px 0 12px; }
+.mleg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.mleg i.dash { height: 0; border-top: 2px dashed var(--mute); border-radius: 0; background: none; vertical-align: 3px; }
+.mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mgrid > div { padding: 10px 8px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); text-align: center; min-width: 0; }
+.mgrid span { display: block; font-size: 10.5px; color: var(--mute); line-height: 1.5; }
+.mgrid b { display: block; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mgrid small { font-size: 10.5px; color: var(--mute); }
+.share { margin-bottom: 12px; } .share:last-child { margin-bottom: 0; }
+.share-h { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+.share-h span i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+.share-h b { font-variant-numeric: tabular-nums; } .share-h em { font-style: normal; color: var(--mute); font-weight: 600; font-size: 12px; margin-left: 4px; }
+.bar { height: 7px; border-radius: 7px; background: var(--surface2); overflow: hidden; }
+.bar u { display: block; height: 100%; border-radius: 7px; text-decoration: none; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.cmp-head, .cmp-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; padding: 9px 0; font-variant-numeric: tabular-nums; }
+.cmp-head { color: var(--mute); font-weight: 700; font-size: 11.5px; padding-top: 0; border-bottom: 1px solid var(--line); }
+.cmp-head b, .cmp-head em, .cmp-row b, .cmp-row em { text-align: right; font-style: normal; }
+.cmp-row { border-bottom: 1px solid var(--line); } .cmp-row:last-of-type { border-bottom: 0; }
+.cmp-row span { color: var(--mute); } .cmp-row em { color: var(--mute); }
+.cmp-row .dchip { min-width: 64px; justify-content: center; }
+.dots { display: flex; gap: 10px; flex-wrap: wrap; }
+.dots span i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+
 /* ---------- developer credit ---------- */
 .credit { margin-top: auto; padding: 34px 0 6px; text-align: center; }
 .credit-line { display: block; height: 1px; width: 0; margin: 0 auto 14px; background: linear-gradient(90deg, transparent, var(--gold2), transparent); }
@@ -1149,7 +1187,7 @@ setTimeout(function () {
         '<div id="xp-hero" class="rise" style="--i:1"></div><div id="xp-nets"></div>' +
         '<button id="btn-save-xearn" class="btn-gold rise" style="--i:5;margin:4px 0 4px"><i class="fa-solid fa-cloud-arrow-up"></i><span id="text-save-xearn" data-i18n="save_xearn">မှတ်တမ်းသိမ်းမည်</span></button>' +
         '<div class="net-note rise" id="xp-auto" style="--i:6;padding:2px 4px 0;font-size:12px"></div>' +
-        '<div class="sec-title rise" style="--i:6"><span data-i18n="xearn_history">Xearn မှတ်တမ်းများ</span></div>' +
+        '<div class="sec-title rise" style="--i:6"><span>လစဉ် အစီရင်ခံစာ</span></div>' +
         '<div id="xearn-history-list"></div>';
     $('xearn-date').value = today();
     function dayNote() {
@@ -1335,6 +1373,71 @@ setTimeout(function () {
     }, 5 * 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) scheduleFin(); });
 
+    /* ================= monthly reports ================= */
+    let selMonth = null;
+    const mKey = function (d) { return String(d).slice(0, 7); };
+    const mName = function (k) { return new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+    const mShort = function (k) { return new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, 1)).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+    const prevKey = function (k) { return new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 2, 1)).toISOString().slice(0, 7); };
+    const dim = function (k) { return new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate(); };
+    function monthKeys() {
+        const set = {}; set[today().slice(0, 7)] = 1;
+        xearnData.forEach(function (d) { if (d.date) set[mKey(d.date)] = 1; });
+        return Object.keys(set).sort();
+    }
+    function agg(k, maxDay) {
+        const o = { k: k, rev: 0, revS: 0, days: 0, imp: 0, clk: 0, net: { as: 0, oc: 0, cd: 0 }, best: null, byDay: {}, rows: [] };
+        xearnData.forEach(function (d) {
+            if (mKey(d.date) !== k) return;
+            const day = +String(d.date).slice(8, 10);
+            if (maxDay && day > maxDay) return;
+            const t = parseFloat(d.total) || 0;
+            o.rev += t; o.days++; o.byDay[day] = t; o.rows.push(d);
+            if (!o.best || t > o.best.t) o.best = { date: d.date, t: t };
+            let hasS = false;
+            NETS.forEach(function (n) {
+                const s = d.stats && d.stats[n.id];
+                if (s) { hasS = true; o.net[n.id] += s.rev || 0; o.imp += s.imp || 0; o.clk += s.clk || 0; }
+                else o.net[n.id] += parseFloat(String(d[n.id] || '').replace('$', '')) || 0;
+            });
+            if (hasS) o.revS += t;
+        });
+        o.avg = o.days ? o.rev / o.days : 0;
+        o.cpm = o.imp > 0 ? o.revS / o.imp * 1000 : null;
+        return o;
+    }
+    const pct = function (c, p) { return p > 0 ? (c - p) / p * 100 : null; };
+    function chip(v) {
+        if (v == null || !isFinite(v)) return '<span class="dchip flat">—</span>';
+        const up = v >= 0;
+        return '<span class="dchip ' + (up ? 'up' : 'dn') + '"><i class="fa-solid fa-arrow-' + (up ? 'up' : 'down') + '"></i>' + Math.abs(v).toFixed(1) + '%</span>';
+    }
+    function chartSvg(cur, prev, k) {
+        const W = 300, H = 104, B = 16, n = dim(k), bw = W / n;
+        let max = 0.01;
+        for (let d = 1; d <= 31; d++) { max = Math.max(max, cur.byDay[d] || 0, prev.byDay[d] || 0); }
+        const y = function (v) { return (H - B) - (v / max) * (H - B - 6); };
+        let bars = '', pts = [];
+        for (let d = 1; d <= n; d++) {
+            const v = cur.byDay[d] || 0;
+            if (v > 0) bars += '<rect x="' + ((d - 1) * bw + bw * .16).toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + (bw * .68).toFixed(1) + '" height="' + (H - B - y(v)).toFixed(1) + '" rx="2" fill="url(#gb)"/>';
+            if (prev.byDay[d] != null) pts.push(((d - .5) * bw).toFixed(1) + ',' + y(prev.byDay[d]).toFixed(1));
+        }
+        const lbl = [1, 10, 20, n].map(function (d) { return '<text x="' + ((d - .5) * bw).toFixed(1) + '" y="' + (H - 3) + '" text-anchor="middle" font-size="8.5" fill="var(--mute)">' + d + '</text>'; }).join('');
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3D98B"/><stop offset="1" stop-color="#C28A27"/></linearGradient></defs>' +
+            '<line x1="0" y1="' + (H - B) + '" x2="' + W + '" y2="' + (H - B) + '" stroke="var(--line)"/>' + bars +
+            (pts.length > 1 ? '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--mute)" stroke-width="1.4" stroke-dasharray="3 3" stroke-linejoin="round"/>' : '') + lbl + '</svg>';
+    }
+    const cmpRow = function (label, c, p, f) {
+        return '<div class="cmp-row"><span>' + label + '</span><b>' + f(c) + '</b><em>' + (p == null ? '—' : f(p)) + '</em>' + chip(pct(c || 0, p || 0)) + '</div>';
+    };
+
+    window.xpMonth = function (delta) {
+        const ks = monthKeys(), i = ks.indexOf(selMonth) + delta;
+        if (i < 0 || i >= ks.length) return;
+        selMonth = ks[i]; updateXearnList();
+    };
+
     window.updateXearnList = function () {
         scheduleFin();
         const list = $('xearn-history-list');
@@ -1342,18 +1445,179 @@ setTimeout(function () {
             list.innerHTML = '<div class="empty"><i class="fa-solid fa-chart-line"></i>မှတ်တမ်းမရှိသေးပါ။ နေ့ပြီးတာနဲ့ အလိုအလျောက် သိမ်းပါမည်။</div>';
             return;
         }
-        const sum = xearnData.slice(0, 7).reduce(function (a, d) { return a + (parseFloat(d.total) || 0); }, 0);
-        list.innerHTML = '<div class="card hist-sum"><div class="hist-d"><i class="fa-solid fa-sigma" style="color:var(--gold1)"></i>နောက်ဆုံး မှတ်တမ်း ၇ ခု</div>' +
-            '<div class="net-rev">' + usd(sum) + '<span>' + mmk(sum) + '</span></div></div>' +
-            xearnData.map(function (d) {
-                const lines = NETS.map(function (n) {
-                    const s = d.stats && d.stats[n.id];
-                    return '<div class="hist-line"><b>' + n.name + ' ' + esc(d[n.id]) + '</b><span>' + (s ? 'Imp ' + int(s.imp) + ' · Clk ' + int(s.clk) + ' · CPM ' + cpm(s) : '') + '</span></div>';
-                }).join('');
-                return '<div class="card"><div class="net-head" style="padding-left:0;margin-bottom:4px"><div class="hist-d"><i class="fa-regular fa-calendar-check" style="color:var(--gold1)"></i>' +
-                    new Date(d.date).toLocaleDateString('en-GB') + (d.auto ? '<i class="fa-solid fa-wand-magic-sparkles" title="Auto" style="color:var(--gold1);font-size:11px;margin-left:2px"></i>' : '') + '<button class="mini" aria-label="Delete" onclick="deleteXearnRecord(\'' + esc(d.id) + '\')"><i class="fa-solid fa-trash"></i></button></div>' +
-                    '<div class="net-rev">' + usd(d.total) + '<span>' + mmk(d.total) + '</span></div></div>' + lines + '</div>';
+        const ks = monthKeys();
+        if (!selMonth || ks.indexOf(selMonth) < 0) {
+            const cur = today().slice(0, 7);
+            selMonth = agg(cur).days ? cur : (ks.filter(function (k) { return agg(k).days; }).pop() || cur);
+        }
+        const k = selMonth, pk = prevKey(k), isCur = k === today().slice(0, 7);
+        const td = +today().slice(8, 10);
+        const cur = agg(k), prevFull = agg(pk), prev = isCur ? agg(pk, td) : prevFull;
+        const i = ks.indexOf(k), hasPrev = prevFull.days > 0;
+        const tot = cur.rev || 0;
+
+        let html = '<div class="card mrep"><div class="mnav">' +
+            '<button class="ib" onclick="xpMonth(-1)" aria-label="Previous"' + (i <= 0 ? ' disabled style="opacity:.35"' : '') + '><i class="fa-solid fa-chevron-left"></i></button>' +
+            '<div class="mtitle"><b>' + mName(k) + '</b><small>' + (isCur ? 'လက်ရှိလ · ' + td + ' ရက်အထိ' : cur.days + ' ရက် မှတ်တမ်း') + '</small></div>' +
+            '<button class="ib" onclick="xpMonth(1)" aria-label="Next"' + (i >= ks.length - 1 ? ' disabled style="opacity:.35"' : '') + '><i class="fa-solid fa-chevron-right"></i></button></div>' +
+            '<div class="mtotal">' + usd(tot) + '</div><div class="msub">' + mmk(tot) + '</div>' +
+            '<div class="mvs">' + (hasPrev ? chip(pct(cur.rev, prev.rev)) + '<span>' + (isCur ? 'ပြီးခဲ့သည့်လ ' + td + ' ရက်အထိနှင့် နှိုင်းယှဉ်' : mShort(pk) + ' နှင့် နှိုင်းယှဉ်') + '</span>' : '<span>ယခင်လ မှတ်တမ်း မရှိသေးပါ</span>') + '</div>' +
+            '<div class="mchart">' + chartSvg(cur, prevFull, k) + '</div>' +
+            '<div class="mleg"><span><i style="background:#D4A23F"></i>' + mShort(k) + '</span>' + (prevFull.days ? '<span><i class="dash"></i>' + mShort(pk) + '</span>' : '') + '</div>' +
+            '<div class="mgrid">' +
+                '<div><span>ပျမ်းမျှ / ရက်</span><b>' + usd(cur.avg) + '</b></div>' +
+                '<div><span>အကောင်းဆုံးနေ့</span><b>' + (cur.best ? usd(cur.best.t) : '—') + '</b><small>' + (cur.best ? cur.best.date.slice(5) : '') + '</small></div>' +
+                '<div><span>Impressions</span><b>' + (cur.imp ? int(cur.imp) : '—') + '</b></div>' +
+                '<div><span>Clicks</span><b>' + (cur.clk ? int(cur.clk) : '—') + '</b></div>' +
+                '<div><span>CPM</span><b>' + (cur.cpm != null ? '$' + cur.cpm.toFixed(3) : '—') + '</b></div>' +
+                '<div><span>CTR</span><b>' + (cur.imp > 0 ? (cur.clk / cur.imp * 100).toFixed(2) + '%' : '—') + '</b></div>' +
+            '</div></div>';
+
+        html += '<div class="card"><div class="card-title"><i class="fa-solid fa-layer-group"></i>Network အလိုက်</div>' +
+            NETS.map(function (n) {
+                const v = cur.net[n.id] || 0, share = tot > 0 ? v / tot * 100 : 0;
+                return '<div class="share"><div class="share-h"><span><i style="background:' + n.color + '"></i>' + n.name + '</span><b>' + usd(v) + ' <em>' + share.toFixed(0) + '%</em></b></div>' +
+                    '<div class="bar"><u style="width:' + share.toFixed(1) + '%;background:' + n.color + '"></u></div></div>';
+            }).join('') + '</div>';
+
+        if (hasPrev) {
+            html += '<div class="card"><div class="card-title"><i class="fa-solid fa-code-compare"></i>လနှင့်လ နှိုင်းယှဉ်ချက်</div>' +
+                '<div class="cmp-head"><span></span><b>' + mShort(k) + '</b><em>' + mShort(pk) + (isCur ? '*' : '') + '</em><span></span></div>' +
+                cmpRow('ဝင်ငွေ', cur.rev, prev.rev, usd) +
+                cmpRow('ပျမ်းမျှ/ရက်', cur.avg, prev.avg, usd) +
+                cmpRow('Impressions', cur.imp, prev.imp, function (v) { return int(v); }) +
+                cmpRow('Clicks', cur.clk, prev.clk, function (v) { return int(v); }) +
+                (isCur ? '<div class="net-note" style="margin-top:8px">* ပြီးခဲ့သည့်လ ' + td + ' ရက်အထိ တိုက်ယှဉ်ထားသည်</div>' : '') + '</div>';
+        }
+
+        html += '<button class="btn-gold" onclick="xpPdf()" style="margin:2px 0 6px"><i class="fa-solid fa-file-pdf"></i>' + mShort(k) + ' PDF ထုတ်မည်</button>';
+
+        html += '<div class="grp">နေ့စဉ်မှတ်တမ်း</div>' + cur.rows.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (d) {
+            const parts = NETS.map(function (n) {
+                const s = d.stats && d.stats[n.id];
+                const v = s ? s.rev : parseFloat(String(d[n.id] || '').replace('$', '')) || 0;
+                return '<span><i style="background:' + n.color + '"></i>' + usd(v) + '</span>';
             }).join('');
+            return '<div class="row"><div class="chip" style="--rgb:231,195,106"><b style="font-size:15px">' + d.date.slice(8, 10) + '</b></div>' +
+                '<div class="row-main"><div class="row-title">' + new Date(d.date + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) +
+                (d.auto ? ' <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--gold1);font-size:10px"></i>' : '') + '</div><div class="row-meta dots">' + parts + '</div></div>' +
+                '<div class="row-end"><div class="row-amt pos">' + usd(d.total) + '</div><div class="row-meta">' + mmk(d.total) + '</div>' +
+                '<div class="row-acts"><button class="mini" aria-label="Delete" onclick="deleteXearnRecord(\'' + esc(d.id) + '\')"><i class="fa-solid fa-trash"></i></button></div></div></div>';
+        }).join('');
+        list.innerHTML = html;
+    };
+
+    /* ================= PDF ================= */
+    function loadPdfLib() {
+        if (window.jspdf) return Promise.resolve();
+        return new Promise(function (res, rej) {
+            const s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+            s.onload = res; s.onerror = function () { rej(new Error('lib')); };
+            document.head.appendChild(s);
+        });
+    }
+    window.xpPdf = async function () {
+        const k = selMonth; if (!k) return;
+        showToast('PDF ပြင်ဆင်နေသည်…', 'fa-file-pdf');
+        try { await loadPdfLib(); } catch (e) { return showToast('PDF library မရပါ — အင်တာနက် စစ်ပါ', 'fa-triangle-exclamation'); }
+        try {
+            const pk = prevKey(k), isCur = k === today().slice(0, 7), td = +today().slice(8, 10);
+            const cur = agg(k), prevFull = agg(pk), prev = isCur ? agg(pk, td) : prevFull;
+            const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
+            const W = 595, M = 40, NAVY = [11, 16, 32], GOLD = [201, 149, 48], INK = [20, 26, 46], MUTE = [110, 118, 145], LINE = [226, 230, 240];
+            const col = function (c) { doc.setTextColor(c[0], c[1], c[2]); };
+            const T = function (s, x, y, o) { doc.text(String(s), x, y, o || {}); };
+            const d$ = function (n) { return '$' + Number(n || 0).toFixed(2); };
+            const dk = function (n) { return Math.round((n || 0) * RATE).toLocaleString('en-US') + ' Ks'; };
+            const dn = function (n) { return Math.round(n || 0).toLocaleString('en-US'); };
+            const dp = function (v) { return v == null || !isFinite(v) ? '-' : (v >= 0 ? '+' : '') + v.toFixed(1) + '%'; };
+
+            doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]); doc.rect(0, 0, W, 104, 'F');
+            doc.setFillColor(GOLD[0], GOLD[1], GOLD[2]); doc.rect(0, 104, W, 3, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(23); doc.setTextColor(255, 255, 255); T('Xearn Monthly Report', M, 52);
+            doc.setFontSize(13); doc.setTextColor(231, 195, 106); T(mName(k) + (isCur ? '  (month to date)' : ''), M, 76);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(170, 178, 210);
+            T('Generated ' + new Date().toLocaleDateString('en-GB'), W - M, 50, { align: 'right' });
+            T('Rate: $1 = ' + RATE.toLocaleString('en-US') + ' Ks', W - M, 64, { align: 'right' });
+            T('Network day = UTC', W - M, 78, { align: 'right' });
+
+            let y = 136;
+            const box = function (x, w, label, val, sub) {
+                doc.setDrawColor(LINE[0], LINE[1], LINE[2]); doc.setFillColor(247, 248, 252); doc.roundedRect(x, y, w, 62, 8, 8, 'FD');
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); col(MUTE); T(label, x + 12, y + 18);
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(16); col(INK); T(val, x + 12, y + 40);
+                if (sub) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); col(MUTE); T(sub, x + 12, y + 54); }
+            };
+            const bw = (W - M * 2 - 24) / 3;
+            box(M, bw, 'TOTAL REVENUE', d$(cur.rev), dk(cur.rev));
+            box(M + bw + 12, bw, 'DAILY AVERAGE', d$(cur.avg), cur.days + ' days recorded');
+            box(M + (bw + 12) * 2, bw, 'BEST DAY', cur.best ? d$(cur.best.t) : '-', cur.best ? cur.best.date : '');
+            y += 74;
+            box(M, bw, 'IMPRESSIONS', cur.imp ? dn(cur.imp) : '-', '');
+            box(M + bw + 12, bw, 'CLICKS', cur.clk ? dn(cur.clk) : '-', cur.imp > 0 ? 'CTR ' + (cur.clk / cur.imp * 100).toFixed(2) + '%' : '');
+            box(M + (bw + 12) * 2, bw, 'CPM', cur.cpm != null ? '$' + cur.cpm.toFixed(3) : '-', '');
+            y += 92;
+
+            const h2 = function (s) { doc.setFont('helvetica', 'bold'); doc.setFontSize(12); col(INK); T(s, M, y); doc.setFillColor(GOLD[0], GOLD[1], GOLD[2]); doc.rect(M, y + 5, 28, 2, 'F'); y += 22; };
+            const head = function (cols) {
+                doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]); doc.rect(M, y - 12, W - M * 2, 20, 'F');
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(231, 195, 106);
+                cols.forEach(function (c) { T(c[0], c[1], y + 1, { align: c[2] || 'left' }); }); y += 20;
+            };
+            let zebra = 0;
+            const rowp = function (cols, bold) {
+                if (zebra++ % 2) { doc.setFillColor(247, 248, 252); doc.rect(M, y - 12, W - M * 2, 18, 'F'); }
+                doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(9); col(INK);
+                cols.forEach(function (c) { T(c[0], c[1], y + 1, { align: c[2] || 'left' }); }); y += 18;
+            };
+            const R = W - M - 8;
+
+            h2('Revenue by network'); zebra = 0;
+            head([['NETWORK', M + 8], ['REVENUE (USD)', 300, 'right'], ['REVENUE (MMK)', 430, 'right'], ['SHARE', R, 'right']]);
+            NETS.forEach(function (n) {
+                const v = cur.net[n.id] || 0;
+                rowp([[n.name, M + 8], [d$(v), 300, 'right'], [dk(v), 430, 'right'], [(cur.rev > 0 ? (v / cur.rev * 100).toFixed(1) : '0.0') + '%', R, 'right']]);
+            });
+            rowp([['Total', M + 8], [d$(cur.rev), 300, 'right'], [dk(cur.rev), 430, 'right'], ['100%', R, 'right']], true);
+            y += 16;
+
+            if (prevFull.days) {
+                h2('Comparison with ' + mName(pk) + (isCur ? ' (same days)' : '')); zebra = 0;
+                head([['METRIC', M + 8], [mShort(k).toUpperCase(), 270, 'right'], [mShort(pk).toUpperCase(), 390, 'right'], ['CHANGE', R, 'right']]);
+                [['Revenue', cur.rev, prev.rev, d$], ['Daily average', cur.avg, prev.avg, d$], ['Impressions', cur.imp, prev.imp, dn], ['Clicks', cur.clk, prev.clk, dn]].forEach(function (r) {
+                    rowp([[r[0], M + 8], [r[3](r[1]), 270, 'right'], [r[3](r[2]), 390, 'right'], [dp(pct(r[1], r[2])), R, 'right']]);
+                });
+                y += 16;
+            }
+
+            h2('Daily breakdown');
+            const dhead = function () { zebra = 0; head([['DATE', M + 8], ['ADSTERRA', 170, 'right'], ['ONCLICKA', 240, 'right'], ['CLICKADILLA', 320, 'right'], ['TOTAL USD', 400, 'right'], ['TOTAL MMK', R, 'right']]); };
+            dhead();
+            cur.rows.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (d) {
+                if (y > 770) { doc.addPage(); y = 60; dhead(); }
+                const v = NETS.map(function (n) { const s = d.stats && d.stats[n.id]; return s ? s.rev : parseFloat(String(d[n.id] || '').replace('$', '')) || 0; });
+                rowp([[d.date, M + 8], [d$(v[0]), 170, 'right'], [d$(v[1]), 240, 'right'], [d$(v[2]), 320, 'right'], [d$(d.total), 400, 'right'], [dk(d.total), R, 'right']]);
+            });
+            if (y > 770) { doc.addPage(); y = 60; }
+            rowp([['Total', M + 8], [d$(cur.net.as), 170, 'right'], [d$(cur.net.oc), 240, 'right'], [d$(cur.net.cd), 320, 'right'], [d$(cur.rev), 400, 'right'], [dk(cur.rev), R, 'right']], true);
+
+            const pages = doc.getNumberOfPages();
+            for (let p = 1; p <= pages; p++) {
+                doc.setPage(p);
+                doc.setDrawColor(LINE[0], LINE[1], LINE[2]); doc.line(M, 810, W - M, 810);
+                doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(GOLD[0], GOLD[1], GOLD[2]); T('Developer by Xsuboo', M, 826);
+                doc.setFont('helvetica', 'normal'); col(MUTE); T('Page ' + p + ' / ' + pages, W - M, 826, { align: 'right' });
+            }
+            const fn = 'Xearn-Report-' + k + '.pdf';
+            const blob = doc.output('blob');
+            try {
+                const file = new File([blob], fn, { type: 'application/pdf' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: fn }); return; }
+            } catch (e) { if (e && e.name === 'AbortError') return; }
+            doc.save(fn);
+            showToast('PDF ထုတ်ပြီးပါပြီ', 'fa-circle-check');
+        } catch (err) { console.log(err); showToast('PDF မထုတ်နိုင်ပါ', 'fa-triangle-exclamation'); }
     };
 
     $('xp-refresh').onclick = function () { fetchXearnData(false); };
