@@ -404,6 +404,24 @@ main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; padding
 .cmp-row { border-bottom: 1px solid var(--line); } .cmp-row:last-of-type { border-bottom: 0; }
 .cmp-row span { color: var(--mute); } .cmp-row em { color: var(--mute); }
 .cmp-row .dchip { min-width: 64px; justify-content: center; }
+.mbar { display: grid; grid-template-columns: 46px 1fr auto 70px; gap: 8px; align-items: center; font-size: 12px; padding: 5px 0; font-variant-numeric: tabular-nums; }
+.mbar > span { color: var(--mute); font-weight: 600; } .mbar b { font-weight: 700; } .mbar .dchip { justify-content: center; font-size: 11px; padding: 2px 4px; }
+.insight { display: flex; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--gold-soft); border: 1px solid var(--gold-line); font-size: 12.5px; line-height: 1.8; }
+.insight i { color: var(--gold1); margin-top: 4px; }
+.itabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -4px 12px; padding: 0 4px 2px; }
+.itabs button { flex: none; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--mute); background: var(--surface2); border: 1px solid var(--line); transition: all .2s; line-height: 1.4; }
+.itabs button.on { color: #1D1405; background: var(--gold-fill); border-color: transparent; }
+.ipill { font-size: 13px; padding: 5px 14px; }
+.ipill i { font-size: 11px; }
+.insight b { font-weight: 700; color: var(--ink); }
+.wk { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; height: 150px; padding-top: 8px; }
+.wkc { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; height: 100%; }
+.wkc u { width: 100%; max-width: 30px; border-radius: 8px 8px 4px 4px; background: var(--gold-soft); border: 1px solid var(--gold-line); text-decoration: none; }
+.wkc.best u { background: var(--gold-fill); border-color: transparent; }
+.wkc.low u { opacity: .55; }
+.wkc em { font-style: normal; font-size: 10px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.wkc.best em { color: var(--gold1); font-weight: 700; }
+.wkc span { font-size: 11px; color: var(--mute); font-weight: 600; }
 .dots { display: flex; gap: 10px; flex-wrap: wrap; }
 .dots span i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
 
@@ -1402,7 +1420,7 @@ setTimeout(function () {
             });
             if (hasS) o.revS += t;
         });
-        o.avg = o.days ? o.rev / o.days : 0;
+        o.avg = o.days ? o.rev / o.days : 0; o.avgD = o.avg; o.avgM = o.rev; o.mcount = o.days ? 1 : 0;
         o.cpm = o.imp > 0 ? o.revS / o.imp * 1000 : null;
         return o;
     }
@@ -1432,6 +1450,280 @@ setTimeout(function () {
         return '<div class="cmp-row"><span>' + label + '</span><b>' + f(c) + '</b><em>' + (p == null ? '—' : f(p)) + '</em>' + chip(pct(c || 0, p || 0)) + '</div>';
     };
 
+    const keyAdd = function (k, n) { return new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7); };
+    const mYY = function (k) { return new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, 1)).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) + " '" + k.slice(2, 4); };
+    const cpmF = function (v) { return v == null ? '—' : '$' + v.toFixed(3); };
+    function rangeAgg(endKey, n) {
+        const o = { rev: 0, revS: 0, imp: 0, clk: 0, days: 0, mcount: 0, months: [], net: { as: 0, oc: 0, cd: 0 }, endKey: endKey, startKey: keyAdd(endKey, -(n - 1)) };
+        for (let i = n - 1; i >= 0; i--) {
+            const m = agg(keyAdd(endKey, -i)); m.key = keyAdd(endKey, -i);
+            o.months.push(m); o.rev += m.rev; o.revS += m.revS; o.imp += m.imp; o.clk += m.clk; o.days += m.days;
+            if (m.days) o.mcount++;
+            NETS.forEach(function (x) { o.net[x.id] += m.net[x.id]; });
+        }
+        o.avgM = o.mcount ? o.rev / o.mcount : 0; o.avgD = o.days ? o.rev / o.days : 0; o.cpm = o.imp > 0 ? o.revS / o.imp * 1000 : null;
+        return o;
+    }
+    function sumMonths(list) {
+        const o = { rev: 0, revS: 0, imp: 0, clk: 0, days: 0, mcount: list.length, net: { as: 0, oc: 0, cd: 0 }, months: list };
+        list.forEach(function (m) { o.rev += m.rev; o.revS += m.revS; o.imp += m.imp; o.clk += m.clk; o.days += m.days; NETS.forEach(function (x) { o.net[x.id] += m.net[x.id]; }); });
+        o.avgM = o.mcount ? o.rev / o.mcount : 0; o.avgD = o.days ? o.rev / o.days : 0; o.cpm = o.imp > 0 ? o.revS / o.imp * 1000 : null;
+        return o;
+    }
+    /* look back over the last n complete months on their own: first half vs second half of the same window */
+    function selfWindow(endK, n) {
+        const w = rangeAgg(endK, n), am = w.months.filter(function (m) { return m.days; }), half = Math.floor(am.length / 2);
+        const first = half ? sumMonths(am.slice(0, half)) : sumMonths([]), second = half ? sumMonths(am.slice(-half)) : sumMonths(am);
+        let up = 0, steps = 0;
+        for (let i = 1; i < am.length; i++) { steps++; if (am[i].rev > am[i - 1].rev) up++; }
+        let best = null, worst = null;
+        am.forEach(function (m) { if (!best || m.rev > best.rev) best = m; if (!worst || m.rev < worst.rev) worst = m; });
+        return { win: w, am: am, half: half, first: first, second: second, up: up, steps: steps, best: best, worst: worst };
+    }
+    function drivers(cur, prv) {
+        let top = null;
+        NETS.forEach(function (n) { const d = cur.net[n.id] - prv.net[n.id]; if (!top || Math.abs(d) > Math.abs(top.d)) top = { name: n.name, d: d }; });
+        return { revP: pct(cur.rev, prv.rev), impP: prv.imp > 0 ? pct(cur.imp, prv.imp) : null, cpmP: cur.cpm != null && prv.cpm != null ? pct(cur.cpm, prv.cpm) : null, top: top, diff: cur.rev - prv.rev };
+    }
+    function insightEN(cur, prv) {
+        if (!(prv.rev > 0)) return 'There is no data for the previous period yet, so a comparison is not possible.';
+        const d = drivers(cur, prv), f = function (v) { return Math.abs(v).toFixed(1) + '%'; };
+        let s = 'Revenue ' + (d.diff >= 0 ? 'increased' : 'decreased') + ' by ' + f(d.revP) + ' ($' + Math.abs(d.diff).toFixed(2) + ') compared with the previous period. ';
+        if (d.top && Math.abs(d.top.d) > 0) s += 'The largest change came from ' + d.top.name + ' (' + (d.top.d >= 0 ? '+' : '-') + '$' + Math.abs(d.top.d).toFixed(2) + '). ';
+        if (d.impP != null && d.cpmP != null) {
+            s += 'Traffic (impressions) ' + (d.impP >= 0 ? 'rose ' : 'fell ') + f(d.impP) + ' and the earning rate (CPM) ' + (d.cpmP >= 0 ? 'rose ' : 'fell ') + f(d.cpmP) + '. ';
+            s += Math.abs(d.impP) >= Math.abs(d.cpmP) ? 'The change is mainly driven by traffic volume.' : 'The change is mainly driven by the earning rate per 1,000 views.';
+        }
+        return s;
+    }
+    function insightMY(cur, prv) {
+        if (!(prv.rev > 0)) return 'ယခင်ကာလ ဒေတာ မရှိသေးလို့ နှိုင်းယှဉ်လို့ မရသေးပါ။';
+        const d = drivers(cur, prv), f = function (v) { return Math.abs(v).toFixed(1) + '%'; };
+        let s = 'ဝင်ငွေ ' + f(d.revP) + ' ($' + Math.abs(d.diff).toFixed(2) + ') ' + (d.diff >= 0 ? 'တိုးတက်' : 'ကျဆင်း') + 'ပါသည်။ ';
+        if (d.top && Math.abs(d.top.d) > 0) s += 'အများဆုံး ပြောင်းလဲမှုက ' + d.top.name + ' (' + (d.top.d >= 0 ? '+' : '-') + '$' + Math.abs(d.top.d).toFixed(2) + ')။ ';
+        if (d.impP != null && d.cpmP != null) {
+            s += 'Impressions ' + f(d.impP) + (d.impP >= 0 ? ' တိုး' : ' ကျ') + '၊ CPM ' + f(d.cpmP) + (d.cpmP >= 0 ? ' တိုး' : ' ကျ') + 'ပါသည်။ ';
+            s += Math.abs(d.impP) >= Math.abs(d.cpmP) ? 'အဓိက အကြောင်းရင်း = traffic အရေအတွက်။' : 'အဓိက အကြောင်းရင်း = CPM (၁၀၀၀ view ကို ရတဲ့ဝင်ငွေ)။';
+        }
+        return s;
+    }
+    function trendEN(S) {
+        if (S.am.length < 2) return 'At least 2 months of recorded data are needed to review a trend.';
+        const f = S.first, s = S.second, g = pct(s.avgM, f.avgM), d = drivers(s, f);
+        let t = 'Looking back over the last ' + S.am.length + ' recorded months: ';
+        if (g != null) t += 'average monthly revenue went from $' + f.avgM.toFixed(2) + ' (first half) to $' + s.avgM.toFixed(2) + ' (second half), a ' + (g >= 0 ? 'growth' : 'decline') + ' of ' + Math.abs(g).toFixed(1) + '%. ';
+        t += 'Revenue rose in ' + S.up + ' of ' + S.steps + ' month-to-month steps. ';
+        t += 'The best month was ' + mName(S.best.key) + ' ($' + S.best.rev.toFixed(2) + ') and the weakest was ' + mName(S.worst.key) + ' ($' + S.worst.rev.toFixed(2) + '). ';
+        if (d.impP != null && d.cpmP != null) t += 'Between the two halves traffic (impressions) ' + (d.impP >= 0 ? 'rose ' : 'fell ') + Math.abs(d.impP).toFixed(1) + '% and CPM ' + (d.cpmP >= 0 ? 'rose ' : 'fell ') + Math.abs(d.cpmP).toFixed(1) + '%.';
+        return t;
+    }
+    function trendMY(S) {
+        if (S.am.length < 2) return 'မှတ်တမ်းရှိသော လ အနည်းဆုံး ၂ လ လိုပါသည်။';
+        const f = S.first, s = S.second, g = pct(s.avgM, f.avgM), d = drivers(s, f);
+        let t = 'နောက်ဆုံး ' + S.am.length + ' လကို ပြန်ကြည့်ရင် ';
+        if (g != null) t += 'ပျမ်းမျှ လစဉ်ဝင်ငွေ $' + f.avgM.toFixed(2) + ' (ပထမတစ်ဝက်) မှ $' + s.avgM.toFixed(2) + ' (ဒုတိယတစ်ဝက်) သို့ ' + Math.abs(g).toFixed(1) + '% ' + (g >= 0 ? 'တိုးတက်' : 'ကျဆင်း') + 'ပါသည်။ ';
+        t += 'လအလိုက် ' + S.steps + ' ကြိမ်ထဲက ' + S.up + ' ကြိမ် တိုးခဲ့သည်။ အကောင်းဆုံးလ ' + mYY(S.best.key) + '၊ အညံ့ဆုံးလ ' + mYY(S.worst.key) + '။ ';
+        if (d.impP != null && d.cpmP != null) t += 'Traffic ' + Math.abs(d.impP).toFixed(1) + '%' + (d.impP >= 0 ? ' တိုး' : ' ကျ') + '၊ CPM ' + Math.abs(d.cpmP).toFixed(1) + '%' + (d.cpmP >= 0 ? ' တိုး' : ' ကျ') + 'ပါသည်။';
+        return t;
+    }
+    let selP = 1;
+    window.xpPeriod = function (n) { selP = n; updateXearnList(); };
+    function periodData(n) {
+        if (n === 1) {
+            const isCurM = selMonth === today().slice(0, 7), td = +today().slice(8, 10);
+            const pk = prevKey(selMonth);
+            return { cur: agg(selMonth), prv: isCurM ? agg(pk, td) : agg(pk), curL: mShort(selMonth), prvL: mShort(pk) + (isCurM ? '*' : ''), note: isCurM ? '* ပြီးခဲ့သည့်လ ' + td + ' ရက်အထိ တိုက်ယှဉ်ထားသည်' : '' };
+        }
+        const isCurM = selMonth === today().slice(0, 7), end = isCurM ? prevKey(selMonth) : selMonth;
+        const S = selfWindow(end, n), f = S.first.months, s = S.second.months;
+        return { S: S, cur: S.second, prv: S.first, win: S.win,
+            curL: s.length ? mYY(s[0].key) + '–' + mYY(s[s.length - 1].key) : '—', prvL: f.length ? mYY(f[0].key) + '–' + mYY(f[f.length - 1].key) : '—',
+            note: isCurM ? 'လက်ရှိလ မပြည့်သေးလို့ မပါဝင်ပါ' : '' };
+    }
+    function periodCard() {
+        const P = periodData(selP), cur = P.cur, prv = P.prv;
+        const seg = '<div class="seg" style="margin-bottom:12px">' + [[1, '၁ လ'], [6, '၆ လ'], [12, '၁ နှစ်']].map(function (x) {
+            return '<button class="' + (selP === x[0] ? 'on' : '') + '" onclick="xpPeriod(' + x[0] + ')">' + x[1] + '</button>';
+        }).join('') + '</div>';
+        let body;
+        if (selP === 1) {
+            if (!(cur.rev > 0)) body = '<div class="net-note">ဤကာလအတွက် မှတ်တမ်း မရှိသေးပါ</div>';
+            else {
+                body = '<div class="cmp-head"><span></span><b>' + P.curL + '</b><em>' + P.prvL + '</em><span></span></div>' +
+                    cmpRow('ဝင်ငွေ', cur.rev, prv.rev, usd) + cmpRow('ပျမ်းမျှ/ရက်', cur.avgD, prv.avgD, usd) +
+                    cmpRow('Impressions', cur.imp, prv.imp, function (v) { return int(v); }) + cmpRow('Clicks', cur.clk, prv.clk, function (v) { return int(v); }) + cmpRow('CPM', cur.cpm, prv.cpm, cpmF);
+                body += '<div class="insight"><i class="fa-solid fa-lightbulb"></i><span>' + insightMY(cur, prv) + '</span></div>';
+                if (P.note) body += '<div class="net-note" style="margin-top:8px">' + P.note + '</div>';
+            }
+        } else {
+            const S = P.S, w = P.win;
+            if (S.am.length < 2) body = '<div class="net-note">နောက်ကြောင်းပြန်ကြည့်ဖို့ မှတ်တမ်းရှိသော လ အနည်းဆုံး ၂ လ လိုပါသည် (လက်ရှိ ' + S.am.length + ' လ)</div>';
+            else {
+                const tot = w.rev, avgM = w.mcount ? tot / w.mcount : 0;
+                body = '<div class="mgrid" style="margin-bottom:14px">' +
+                    '<div><span>စုစုပေါင်း</span><b>' + usd(tot) + '</b></div>' +
+                    '<div><span>ပျမ်းမျှ/လ</span><b>' + usd(avgM) + '</b></div>' +
+                    '<div><span>တိုးခဲ့သောလ</span><b>' + S.up + ' / ' + S.steps + '</b></div>' +
+                    '<div><span>အကောင်းဆုံးလ</span><b>' + usd(S.best.rev) + '</b><small>' + mYY(S.best.key) + '</small></div>' +
+                    '<div><span>အညံ့ဆုံးလ</span><b>' + usd(S.worst.rev) + '</b><small>' + mYY(S.worst.key) + '</small></div>' +
+                    '<div><span>ပထမ→ဒုတိယ တစ်ဝက်</span><b>' + (prv.rev > 0 ? chip(pct(cur.avgM, prv.avgM)) : '—') + '</b></div></div>' +
+                    '<div class="cmp-head"><span></span><b>' + P.curL + '</b><em>' + P.prvL + '</em><span></span></div>' +
+                    cmpRow('ပျမ်းမျှ/လ', cur.avgM, prv.avgM, usd) + cmpRow('ပျမ်းမျှ/ရက်', cur.avgD, prv.avgD, usd) +
+                    cmpRow('Impressions/လ', cur.imp / (cur.mcount || 1), prv.imp / (prv.mcount || 1), function (v) { return int(v); }) + cmpRow('CPM', cur.cpm, prv.cpm, cpmF);
+                const mx = Math.max.apply(null, w.months.map(function (m) { return m.rev; }).concat([0.01]));
+                body += '<div class="grp" style="margin:14px 0 8px">လအလိုက် တိုးတက်မှု</div>' + w.months.map(function (m, i) {
+                    const before = i > 0 ? w.months[i - 1] : null;
+                    return '<div class="mbar"><span>' + mYY(m.key) + '</span><div class="bar"><u style="width:' + (m.rev / mx * 100).toFixed(1) + '%;background:var(--gold2)"></u></div><b>' + usd(m.rev) + '</b>' + (m.days && before && before.rev > 0 ? chip(pct(m.rev, before.rev)) : '<span class="dchip flat">—</span>') + '</div>';
+                }).join('');
+                body += '<div class="insight"><i class="fa-solid fa-lightbulb"></i><span>' + trendMY(S) + '</span></div>';
+                if (S.am.length < selP) body += '<div class="net-note" style="margin-top:8px">မှတ်တမ်းရှိသော လ ' + S.am.length + ' လသာ ရှိသေးသည်</div>';
+                if (P.note) body += '<div class="net-note" style="margin-top:6px">' + P.note + '</div>';
+            }
+        }
+        return '<div class="card"><div class="card-title"><i class="fa-solid fa-code-compare"></i>တိုးတက်မှု / ကျဆင်းမှု နှိုင်းယှဉ်ချက်</div>' + seg + body + '</div>';
+    }
+
+    /* ================= analytics (plain-language insights) ================= */
+    const mean = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; };
+    const sdev = function (a) { const m = mean(a); return Math.sqrt(mean(a.map(function (v) { return (v - m) * (v - m); }))); };
+    const DOW_MY = ['တနင်္ဂနွေ', 'တနင်္လာ', 'အင်္ဂါ', 'ဗုဒ္ဓဟူး', 'ကြာသပတေး', 'သောကြာ', 'စနေ'];
+    const DOW_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const DOW_ORDER = [1, 2, 3, 4, 5, 6, 0];
+    function seriesAll() {
+        return xearnData.filter(function (d) { return d.date; }).map(function (d) {
+            const net = {}, imp = {};
+            let impT = 0, clkT = 0, revS = 0;
+            NETS.forEach(function (n) {
+                const s = d.stats && d.stats[n.id];
+                net[n.id] = s ? (s.rev || 0) : (parseFloat(String(d[n.id] || '').replace('$', '')) || 0);
+                imp[n.id] = s ? (s.imp || 0) : 0;
+                if (s) { impT += s.imp || 0; clkT += s.clk || 0; revS += s.rev || 0; }
+            });
+            return { date: d.date, t: parseFloat(d.total) || 0, net: net, imp: imp, impT: impT, clkT: clkT, revS: revS, dow: new Date(d.date + 'T00:00:00Z').getUTCDay() };
+        }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    }
+    function analyze() {
+        const all = seriesAll(), R = { n: all.length, all: all, ok: all.length >= 7 };
+        if (!R.ok) return R;
+        const L = all.slice(-30); R.L = L;
+        R.a7 = mean(all.slice(-7).map(function (x) { return x.t; }));
+        if (all.length >= 14) { R.p7 = mean(all.slice(-14, -7).map(function (x) { return x.t; })); R.ch = pct(R.a7, R.p7); }
+        R.status = R.ch == null ? 'flat' : R.ch >= 5 ? 'up' : R.ch <= -5 ? 'down' : 'flat';
+        const last = all[all.length - 1], mk = last.date.slice(0, 7), dm = dim(mk), day = +last.date.slice(8, 10), rem = dm - day;
+        const sum = all.filter(function (x) { return x.date.slice(0, 7) === mk; }).reduce(function (a, x) { return a + x.t; }, 0);
+        const sv = sdev(all.slice(-14).map(function (x) { return x.t; })) * Math.sqrt(rem), proj = sum + R.a7 * rem;
+        const pm = agg(prevKey(mk)), pmSame = agg(prevKey(mk), day);
+        R.fc = { mk: mk, sum: sum, rem: rem, day: day, dm: dm, proj: proj, lo: Math.max(sum, proj - sv), hi: proj + sv, prevFull: pm.rev, prevSame: pmSame.rev };
+        const recent = all.slice(-84), by = {};
+        recent.forEach(function (x) { (by[x.dow] = by[x.dow] || []).push(x.t); });
+        if (DOW_ORDER.every(function (d) { return (by[d] || []).length >= 2; })) {
+            R.dow = DOW_ORDER.map(function (d) { return { d: d, avg: mean(by[d]) }; });
+            R.dbest = R.dow.slice().sort(function (a, b) { return b.avg - a.avg; })[0];
+            R.dworst = R.dow.slice().sort(function (a, b) { return a.avg - b.avg; })[0];
+        }
+        const vals = L.map(function (x) { return x.t; }), m = mean(vals), s = sdev(vals);
+        R.m = m; R.s = s; R.cv = m > 0 ? s / m : 0;
+        R.out = s > 0 ? L.map(function (x) { return { x: x, z: (x.t - m) / s }; }).filter(function (o) { return Math.abs(o.z) > 2; }).sort(function (a, b) { return Math.abs(b.z) - Math.abs(a.z); }).slice(0, 3) : [];
+        const nt = {}; let totL = 0;
+        NETS.forEach(function (n) { nt[n.id] = { n: n, rev: 0, imp: 0, revS: 0 }; });
+        L.forEach(function (x) { NETS.forEach(function (n) { nt[n.id].rev += x.net[n.id]; totL += x.net[n.id]; if (x.imp[n.id] > 0) { nt[n.id].imp += x.imp[n.id]; nt[n.id].revS += x.net[n.id]; } }); });
+        R.nets = NETS.map(function (n) { const o = nt[n.id]; o.cpm = o.imp > 0 ? o.revS / o.imp * 1000 : null; o.share = totL > 0 ? o.rev / totL * 100 : 0; return o; });
+        R.topShare = R.nets.slice().sort(function (a, b) { return b.share - a.share; })[0];
+        const withCpm = R.nets.filter(function (o) { return o.cpm != null; }).sort(function (a, b) { return b.cpm - a.cpm; });
+        R.cpmBest = withCpm[0]; R.cpmWorst = withCpm.length > 1 ? withCpm[withCpm.length - 1] : null;
+        R.bestDay = all.reduce(function (b, x) { return !b || x.t > b.t ? x : b; }, null);
+        const ms = {}; all.forEach(function (x) { ms[x.date.slice(0, 7)] = (ms[x.date.slice(0, 7)] || 0) + x.t; });
+        R.bestMonth = Object.keys(ms).map(function (k) { return { k: k, t: ms[k] }; }).sort(function (a, b) { return b.t - a.t; })[0];
+        R.total30 = L.reduce(function (a, x) { return a + x.t; }, 0);
+        return R;
+    }
+    const f1 = function (v) { return Math.abs(v).toFixed(1) + '%'; };
+    function cvLabel(cv) { return cv < 0.25 ? ['တည်ငြိမ်', 'steady'] : cv < 0.5 ? ['အတက်အကျ အသင့်အတင့်', 'moderately variable'] : ['အတက်အကျ များ', 'highly variable']; }
+    function sparkSvg(L) {
+        const W = 300, H = 90, n = L.length, v = L.map(function (x) { return x.t; });
+        const ma = v.map(function (_, i) { return mean(v.slice(Math.max(0, i - 6), i + 1)); });
+        const mx = Math.max.apply(null, v.concat([0.01])), mn = Math.min.apply(null, v.concat([mx]));
+        const lo = Math.max(0, mn * 0.8), X = function (i) { return n > 1 ? i / (n - 1) * (W - 8) + 4 : W / 2; }, Y = function (a) { return H - 6 - (a - lo) / (mx - lo || 1) * (H - 14); };
+        const raw = v.map(function (a, i) { return X(i).toFixed(1) + ',' + Y(a).toFixed(1); }).join(' ');
+        const mav = ma.map(function (a, i) { return X(i).toFixed(1) + ',' + Y(a).toFixed(1); });
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block"><defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0B24E" stop-opacity=".35"/><stop offset="1" stop-color="#E0B24E" stop-opacity="0"/></linearGradient></defs>' +
+            '<polygon points="' + mav.join(' ') + ' ' + X(n - 1).toFixed(1) + ',' + H + ' ' + X(0).toFixed(1) + ',' + H + '" fill="url(#gs)"/>' +
+            '<polyline points="' + raw + '" fill="none" stroke="var(--mute)" stroke-width="1" opacity=".55" stroke-linejoin="round"/>' +
+            '<polyline points="' + mav.join(' ') + '" fill="none" stroke="#D4A23F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    }
+    let selI = 'trend';
+    window.xpInsight = function (t) { selI = t; updateXearnList(); };
+    function insightPanel(R) {
+        const kv = function (label, val, sub) { return '<div><span>' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+        const say = function (t) { return '<div class="insight"><i class="fa-solid fa-lightbulb"></i><span>' + t + '</span></div>'; };
+        const F = R.fc;
+        if (selI === 'trend') {
+            const pill = { up: ['up', 'fa-arrow-trend-up', 'တိုးတက်နေပါတယ်'], flat: ['flat', 'fa-minus', 'တည်ငြိမ်နေပါတယ်'], down: ['dn', 'fa-arrow-trend-down', 'ကျဆင်းနေပါတယ်'] }[R.status];
+            return '<div class="ipill dchip ' + pill[0] + '"><i class="fa-solid ' + pill[1] + '"></i> ' + pill[2] + '</div>' +
+                '<div class="mgrid" style="margin:12px 0">' + kv('နောက်ဆုံး ၇ ရက်', usd(R.a7), 'ပျမ်းမျှ/ရက်') + kv('အရင် ၇ ရက်', R.p7 != null ? usd(R.p7) : '—', 'ပျမ်းမျှ/ရက်') + kv('ပြောင်းလဲမှု', R.ch != null ? chip(R.ch) : '—') + '</div>' +
+                '<div class="mchart" style="padding:8px">' + sparkSvg(R.L) + '</div><div class="mleg"><span><i style="background:#D4A23F"></i>၇ ရက် ပျမ်းမျှ</span><span><i style="background:var(--mute);opacity:.6"></i>နေ့စဉ်</span></div>' +
+                say(R.ch == null ? 'နောက်ဆုံး ၇ ရက်ပျမ်းမျှ ' + usd(R.a7) + '/ရက်။ နှိုင်းယှဉ်ဖို့ ၁၄ ရက် မှတ်တမ်း လိုပါသည်။' :
+                    'နောက်ဆုံး ၇ ရက်ပျမ်းမျှ ' + usd(R.a7) + ' ဟာ အရင် ၇ ရက် (' + usd(R.p7) + ') ထက် ' + f1(R.ch) + (R.ch >= 0 ? ' များ' : ' နည်း') + 'ပါတယ်။ ±၅% အတွင်းဆိုရင် "တည်ငြိမ်" လို့ သတ်မှတ်ပါတယ်။ တစ်ရက်ချင်း အတက်အကျကို မကြည့်ဘဲ ၇ ရက်ပျမ်းမျှနဲ့ကြည့်တာ ပိုမှန်ပါတယ်။');
+        }
+        if (selI === 'fc') {
+            const prevTxt = F.prevFull > 0 ? ' ပြီးခဲ့တဲ့လ စုစုပေါင်း ' + usd(F.prevFull) + ' နဲ့ယှဉ်ရင် ' + f1(pct(F.proj, F.prevFull)) + (F.proj >= F.prevFull ? ' ပိုများ' : ' နည်း') + 'နိုင်ပါတယ်။' : '';
+            return '<div class="mtotal" style="font-size:30px">' + usd(F.proj) + '</div><div class="msub" style="font-size:12.5px;color:var(--mute);font-weight:600">' + mName(F.mk) + ' ကုန်ရင် ခန့်မှန်းဝင်ငွေ</div>' +
+                '<div class="mgrid" style="margin:12px 0">' + kv('ယခုထိ', usd(F.sum), F.day + ' ရက်') + kv('ကျန်ရက်', F.rem, 'ရက်') + kv('ဖြစ်နိုင်ခြေ', usd(F.lo) + '–' + usd(F.hi)) + '</div>' +
+                say(F.rem === 0 ? mName(F.mk) + ' ပြည့်သွားပြီ။ စုစုပေါင်း ' + usd(F.sum) + '။' : 'ယခုထိရတာ ' + usd(F.sum) + ' ပေါ်မှာ ကျန် ' + F.rem + ' ရက်ကို နောက်ဆုံး ၇ ရက်ပျမ်းမျှ ' + usd(R.a7) + '/ရက် နဲ့ တွက်ထားပါတယ်။' + prevTxt + ' ဒါဟာ လက်ရှိအခြေအနေအတိုင်း ဆက်သွားရင် ဖြစ်မယ့် ခန့်မှန်းချက်သာ ဖြစ်ပြီး အာမခံချက် မဟုတ်ပါ။');
+        }
+        if (selI === 'dow') {
+            if (!R.dow) return say('နေ့အလိုက် နှိုင်းယှဉ်ဖို့ ရက်သတ္တပတ်တစ်ခုစီ အနည်းဆုံး ၂ ကြိမ် (အနည်းဆုံး ၁၄ ရက်) မှတ်တမ်း လိုပါသည်။');
+            const mx = R.dbest.avg || 1;
+            return '<div class="wk">' + R.dow.map(function (o) {
+                const cls = o.d === R.dbest.d ? ' best' : o.d === R.dworst.d ? ' low' : '';
+                return '<div class="wkc' + cls + '"><em>' + usd(o.avg).replace('.00', '') + '</em><u style="height:' + Math.max(6, o.avg / mx * 100).toFixed(0) + 'px"></u><span>' + DOW_EN[o.d].slice(0, 3) + '</span></div>';
+            }).join('') + '</div>' +
+                say('ပျမ်းမျှအားဖြင့် <b>' + DOW_MY[R.dbest.d] + '</b> နေ့ ဝင်ငွေ အများဆုံး (' + usd(R.dbest.avg) + ')၊ <b>' + DOW_MY[R.dworst.d] + '</b> နေ့ အနည်းဆုံး (' + usd(R.dworst.avg) + ') ဖြစ်ပါတယ်။ ' + f1(pct(R.dbest.avg, R.dworst.avg)) + ' ကွာပါတယ်။ (နောက်ဆုံး ၁၂ ပတ်ထိ မှတ်တမ်းနဲ့ တွက်ထားသည်)');
+        }
+        if (selI === 'stab') {
+            const lb = cvLabel(R.cv);
+            let o = '<div class="ipill dchip ' + (R.cv < .25 ? 'up' : R.cv < .5 ? 'flat' : 'dn') + '">' + lb[0] + '</div><div class="mgrid" style="margin:12px 0">' + kv('နေ့စဉ် ပျမ်းမျှ', usd(R.m)) + kv('အတက်အကျ', '±' + usd(R.s)) + kv('အတက်အကျ %', (R.cv * 100).toFixed(0) + '%') + '</div>';
+            o += say('နောက်ဆုံး ' + R.L.length + ' ရက်မှာ နေ့စဉ်ဝင်ငွေ ပျမ်းမျှ ' + usd(R.m) + ' ဖြစ်ပြီး အများအားဖြင့် ' + usd(Math.max(0, R.m - R.s)) + ' မှ ' + usd(R.m + R.s) + ' အတွင်း ရှိပါတယ်။ အတက်အကျ နည်းလေ ဝင်ငွေကို ခန့်မှန်းရ လွယ်လေ ဖြစ်ပါတယ်။');
+            if (R.out.length) o += '<div class="grp" style="margin:12px 0 6px">ပုံမှန်နဲ့ သိသိသာသာ ကွာတဲ့နေ့များ</div>' + R.out.map(function (q) {
+                return '<div class="mbar" style="grid-template-columns:70px 1fr auto"><span>' + q.x.date.slice(5) + '</span><span style="color:var(--ink)">' + (q.z > 0 ? 'ပုံမှန်ထက် အများကြီး မြင့်' : 'ပုံမှန်ထက် အများကြီး နိမ့်') + '</span><b>' + usd(q.x.t) + '</b></div>';
+            }).join('') + '<div class="net-note" style="margin-top:6px">ဒီနေ့တွေမှာ traffic ပြောင်းလဲမှု၊ network ပြဿနာ သို့မဟုတ် ကြော်ငြာ ဈေးနှုန်း ပြောင်းလဲမှု ရှိမရှိ စစ်ကြည့်သင့်ပါတယ်။</div>';
+            else o += '<div class="net-note">ပုံမှန်နဲ့ သိသိသာသာ ကွာတဲ့နေ့ မရှိပါ။</div>';
+            return o;
+        }
+        if (selI === 'net') {
+            const rows = R.nets.slice().sort(function (a, b) { return (b.cpm || 0) - (a.cpm || 0); });
+            const mxc = Math.max.apply(null, rows.map(function (o) { return o.cpm || 0; }).concat([0.001]));
+            let o = '<div class="net-note" style="margin-bottom:8px">CPM = ကြော်ငြာ ၁၀၀၀ ကြိမ် ပြတာနဲ့ ရတဲ့ ဝင်ငွေ (များလေ ကောင်းလေ)</div>' + rows.map(function (q) {
+                return '<div class="share"><div class="share-h"><span><i style="background:' + q.n.color + '"></i>' + q.n.name + '</span><b>' + cpmF(q.cpm) + ' <em>ဝင်ငွေ ' + q.share.toFixed(0) + '%</em></b></div><div class="bar"><u style="width:' + ((q.cpm || 0) / mxc * 100).toFixed(1) + '%;background:' + q.n.color + '"></u></div></div>';
+            }).join('');
+            let t = '';
+            if (R.cpmBest && R.cpmWorst) t += '၁၀၀၀ view ကို အများဆုံးရတာ <b>' + R.cpmBest.n.name + '</b> (' + cpmF(R.cpmBest.cpm) + ')၊ အနည်းဆုံးက ' + R.cpmWorst.n.name + ' (' + cpmF(R.cpmWorst.cpm) + ') ဖြစ်ပါတယ်။ ';
+            t += R.topShare.share > 60 ? 'ဝင်ငွေရဲ့ ' + R.topShare.share.toFixed(0) + '% ကို ' + R.topShare.n.name + ' တစ်ခုတည်းက ပေးနေတာမို့ ဒီ network မှာ ပြဿနာရှိရင် ဝင်ငွေ သိသိသာသာ ထိခိုက်နိုင်ပါတယ် (မှီခိုမှု မြင့်)။' : 'ဝင်ငွေဟာ network ၃ ခုကြား သင့်တင့်စွာ ခွဲဝေနေပါတယ် (မှီခိုမှု နိမ့်၊ ကောင်းသည်)။';
+            return o + say(t);
+        }
+        return '<div class="mgrid" style="margin-bottom:12px">' + kv('အကောင်းဆုံးနေ့', usd(R.bestDay.t), R.bestDay.date) + kv('အကောင်းဆုံးလ', usd(R.bestMonth.t), mYY(R.bestMonth.k)) + kv('နောက်ဆုံး ' + R.L.length + ' ရက်', usd(R.total30)) + '</div>' +
+            say('မှတ်တမ်းတင်ထားသော ' + R.n + ' ရက်အတွင်း အကောင်းဆုံးနေ့ကတော့ ' + R.bestDay.date + ' (' + usd(R.bestDay.t) + ') ဖြစ်ပါတယ်။ ဒီစံချိန်ကို ကျော်နိုင်ရင် ဝင်ငွေ အဆင့်သစ်ရောက်ပြီလို့ ပြောနိုင်ပါတယ်။ လအလိုက်ဆိုရင် ' + mName(R.bestMonth.k) + ' က အမြင့်ဆုံးပါ' + (R.bestMonth.k === today().slice(0, 7) ? ' (လက်ရှိလ မပြည့်သေးပါ)' : '') + '။');
+    }
+    function insightsCard() {
+        const R = analyze();
+        const tabs = [['trend', 'အခြေအနေ'], ['fc', 'ခန့်မှန်းချက်'], ['dow', 'နေ့အလိုက်'], ['stab', 'တည်ငြိမ်မှု'], ['net', 'Network'], ['rec', 'စံချိန်']];
+        let body;
+        if (!R.ok) body = '<div class="net-note">ခွဲခြမ်းစိတ်ဖြာဖို့ အနည်းဆုံး ၇ ရက် မှတ်တမ်း လိုပါသည် (အခု ' + R.n + ' ရက်)</div>';
+        else body = '<div class="itabs">' + tabs.map(function (t) { return '<button class="' + (selI === t[0] ? 'on' : '') + '" onclick="xpInsight(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div><div class="ipanel">' + insightPanel(R) + '</div>';
+        return '<div class="card"><div class="card-title"><i class="fa-solid fa-magnifying-glass-chart"></i>ခွဲခြမ်းစိတ်ဖြာချက်</div>' + body + '</div>';
+    }
+    function insightLinesEN(R) {
+        const F = R.fc, L = [];
+        const st = { up: 'growing', flat: 'steady', down: 'declining' }[R.status];
+        L.push(['1. Current trend: ' + st, 'The average of the last 7 days is $' + R.a7.toFixed(2) + ' per day' + (R.ch == null ? '. At least 14 days of data are needed to compare with the week before.' : ', which is ' + f1(R.ch) + (R.ch >= 0 ? ' higher' : ' lower') + ' than the 7 days before it ($' + R.p7.toFixed(2) + ' per day). A change within +/-5% is treated as steady. Using a 7-day average is more reliable than looking at a single day.')]);
+        L.push(['2. Month-end forecast', 'If the last 7 days continue, ' + mName(F.mk) + ' should finish at about $' + F.proj.toFixed(2) + ' (likely range $' + F.lo.toFixed(2) + ' - $' + F.hi.toFixed(2) + '). So far $' + F.sum.toFixed(2) + ' has been earned in ' + F.day + ' days, with ' + F.rem + ' days left.' + (F.prevFull > 0 ? ' Last month finished at $' + F.prevFull.toFixed(2) + '.' : '') + ' This is an estimate, not a guarantee.']);
+        if (R.dow) L.push(['3. Best and weakest weekday', DOW_EN[R.dbest.d] + ' earns the most on average ($' + R.dbest.avg.toFixed(2) + ' per day) and ' + DOW_EN[R.dworst.d] + ' the least ($' + R.dworst.avg.toFixed(2) + ' per day), a gap of ' + f1(pct(R.dbest.avg, R.dworst.avg)) + '. Based on up to the last 12 weeks.']);
+        L.push(['4. Stability', 'Over the last ' + R.L.length + ' days daily revenue averaged $' + R.m.toFixed(2) + ' and usually stayed between $' + Math.max(0, R.m - R.s).toFixed(2) + ' and $' + (R.m + R.s).toFixed(2) + ' (' + cvLabel(R.cv)[1] + '). Less variation means income is easier to predict.' + (R.out.length ? ' Unusual days: ' + R.out.map(function (q) { return q.x.date + ' ($' + q.x.t.toFixed(2) + ', ' + (q.z > 0 ? 'far above' : 'far below') + ' normal)'; }).join('; ') + '.' : ' No unusual days were found.')]);
+        L.push(['5. Networks', (R.cpmBest && R.cpmWorst ? 'Per 1,000 views, ' + R.cpmBest.n.name + ' pays the most ($' + R.cpmBest.cpm.toFixed(3) + ') and ' + R.cpmWorst.n.name + ' the least ($' + R.cpmWorst.cpm.toFixed(3) + '). ' : '') + (R.topShare.share > 60 ? R.topShare.n.name + ' provides ' + R.topShare.share.toFixed(0) + '% of revenue, so income depends heavily on one network (higher risk).' : 'Revenue is spread reasonably evenly across the three networks (lower risk).')]);
+        L.push(['6. Records', 'Best day: ' + R.bestDay.date + ' ($' + R.bestDay.t.toFixed(2) + '). Best month: ' + mName(R.bestMonth.k) + ' ($' + R.bestMonth.t.toFixed(2) + ').']);
+        return L;
+    }
+
     window.xpMonth = function (delta) {
         const ks = monthKeys(), i = ks.indexOf(selMonth) + delta;
         if (i < 0 || i >= ks.length) return;
@@ -1440,6 +1732,7 @@ setTimeout(function () {
 
     window.updateXearnList = function () {
         scheduleFin();
+        if (xearnData.length && !window.jspdf) loadPdfLib().catch(function () {});
         const list = $('xearn-history-list');
         if (!xearnData.length) {
             list.innerHTML = '<div class="empty"><i class="fa-solid fa-chart-line"></i>မှတ်တမ်းမရှိသေးပါ။ နေ့ပြီးတာနဲ့ အလိုအလျောက် သိမ်းပါမည်။</div>';
@@ -1480,15 +1773,8 @@ setTimeout(function () {
                     '<div class="bar"><u style="width:' + share.toFixed(1) + '%;background:' + n.color + '"></u></div></div>';
             }).join('') + '</div>';
 
-        if (hasPrev) {
-            html += '<div class="card"><div class="card-title"><i class="fa-solid fa-code-compare"></i>လနှင့်လ နှိုင်းယှဉ်ချက်</div>' +
-                '<div class="cmp-head"><span></span><b>' + mShort(k) + '</b><em>' + mShort(pk) + (isCur ? '*' : '') + '</em><span></span></div>' +
-                cmpRow('ဝင်ငွေ', cur.rev, prev.rev, usd) +
-                cmpRow('ပျမ်းမျှ/ရက်', cur.avg, prev.avg, usd) +
-                cmpRow('Impressions', cur.imp, prev.imp, function (v) { return int(v); }) +
-                cmpRow('Clicks', cur.clk, prev.clk, function (v) { return int(v); }) +
-                (isCur ? '<div class="net-note" style="margin-top:8px">* ပြီးခဲ့သည့်လ ' + td + ' ရက်အထိ တိုက်ယှဉ်ထားသည်</div>' : '') + '</div>';
-        }
+        html += periodCard();
+        html += insightsCard();
 
         html += '<button class="btn-gold" onclick="xpPdf()" style="margin:2px 0 6px"><i class="fa-solid fa-file-pdf"></i>' + mShort(k) + ' PDF ထုတ်မည်</button>';
 
@@ -1516,6 +1802,40 @@ setTimeout(function () {
             s.onload = res; s.onerror = function () { rej(new Error('lib')); };
             document.head.appendChild(s);
         });
+    }
+    /* ---- PDF result sheet: explicit buttons so every action is a direct tap (works in installed apps) ---- */
+    let pdfUrl = null, pdfFile = null;
+    function showPdfSheet(blob, fn) {
+        if (pdfUrl) { try { URL.revokeObjectURL(pdfUrl); } catch (e) {} }
+        pdfUrl = URL.createObjectURL(blob);
+        try { pdfFile = new File([blob], fn, { type: 'application/pdf' }); } catch (e) { pdfFile = null; }
+        let m = $('modal-pdf');
+        if (!m) {
+            m = document.createElement('div'); m.id = 'modal-pdf'; m.className = 'modal sheet';
+            m.setAttribute('onclick', "if(event.target===this)closeModal('modal-pdf')");
+            m.innerHTML = '<div class="panel"><div class="grab"></div><div class="panel-pad" style="text-align:center">' +
+                '<div class="confirm-ic" style="background:var(--gold-soft);color:var(--gold1)"><i class="fa-solid fa-file-pdf"></i></div>' +
+                '<h3 style="margin:0 0 2px;font-size:17px" id="pdf-name"></h3><p style="margin:0 0 16px;font-size:12.5px;color:var(--mute)" id="pdf-size"></p>' +
+                '<div class="stack"><button class="btn-gold" id="pdf-open"><i class="fa-solid fa-up-right-from-square"></i>ဖွင့်ကြည့်မည်</button>' +
+                '<button class="btn-soft" id="pdf-dl"><i class="fa-solid fa-download" style="margin-right:8px"></i>ဖုန်းထဲ သိမ်းမည် (Download)</button>' +
+                '<button class="btn-soft" id="pdf-share"><i class="fa-solid fa-share-nodes" style="margin-right:8px"></i>Share (Telegram, Drive …)</button>' +
+                '<div id="pdf-msg" class="net-note"></div></div></div></div>';
+            document.body.appendChild(m);
+            $('pdf-open').onclick = function () { const w = window.open(pdfUrl, '_blank'); if (!w) $('pdf-msg').innerText = 'မဖွင့်နိုင်ပါ — Download သို့မဟုတ် Share ကို သုံးပါ'; };
+            $('pdf-dl').onclick = function () {
+                const a = document.createElement('a'); a.href = pdfUrl; a.download = $('pdf-name').innerText; document.body.appendChild(a); a.click(); a.remove();
+                $('pdf-msg').innerText = 'Download ဖိုင်တွင် (Chrome → Downloads) ကြည့်ပါ။ မရရင် Share ကို သုံးပါ။';
+            };
+            $('pdf-share').onclick = async function () {
+                try { await navigator.share({ files: [pdfFile], title: $('pdf-name').innerText }); }
+                catch (e) { if (!e || e.name !== 'AbortError') $('pdf-msg').innerText = 'Share မရပါ — Download ကို သုံးပါ'; }
+            };
+        }
+        $('pdf-name').innerText = fn;
+        $('pdf-size').innerText = Math.max(1, Math.round(blob.size / 1024)) + ' KB';
+        $('pdf-msg').innerText = '';
+        $('pdf-share').classList.toggle('hidden', !(pdfFile && navigator.canShare && navigator.canShare({ files: [pdfFile] })));
+        openModal('modal-pdf');
     }
     window.xpPdf = async function () {
         const k = selMonth; if (!k) return;
@@ -1582,16 +1902,65 @@ setTimeout(function () {
             rowp([['Total', M + 8], [d$(cur.rev), 300, 'right'], [dk(cur.rev), 430, 'right'], ['100%', R, 'right']], true);
             y += 16;
 
-            if (prevFull.days) {
-                h2('Comparison with ' + mName(pk) + (isCur ? ' (same days)' : '')); zebra = 0;
-                head([['METRIC', M + 8], [mShort(k).toUpperCase(), 270, 'right'], [mShort(pk).toUpperCase(), 390, 'right'], ['CHANGE', R, 'right']]);
-                [['Revenue', cur.rev, prev.rev, d$], ['Daily average', cur.avg, prev.avg, d$], ['Impressions', cur.imp, prev.imp, dn], ['Clicks', cur.clk, prev.clk, dn]].forEach(function (r) {
-                    rowp([[r[0], M + 8], [r[3](r[1]), 270, 'right'], [r[3](r[2]), 390, 'right'], [dp(pct(r[1], r[2])), R, 'right']]);
-                });
-                y += 16;
-            }
+            const need = function (hh) { if (y + hh > 790) { doc.addPage(); y = 60; } };
+            const para = function (text, size, c) {
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(size || 9.5); col(c || INK);
+                doc.splitTextToSize(text, W - M * 2 - 8).forEach(function (l) { need(14); T(l, M + 4, y); y += 13.5; });
+                y += 4;
+            };
+            const bold = function (text) { need(26); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); col(INK); T(text, M + 4, y); y += 16; };
+            const cpmP = function (v) { return v == null ? '-' : '$' + v.toFixed(3); };
 
-            h2('Daily breakdown');
+            need(120); h2('Growth and decline summary');
+            para('This section shows whether earnings are growing or declining. The month is compared with the month before it. The 6-month and 12-month reviews look back over your own recent history: the earlier half of the period is compared with the later half, so no data from earlier years is needed. Change % = (Current - Previous) / Previous x 100. A positive value is growth, a negative value is decline. CPM = revenue / impressions x 1000 (what you earn per 1,000 views). Revenue is driven by two things: traffic (impressions) and earning rate (CPM). Only recorded days are counted.', 9, MUTE);
+            const endK = isCur ? pk : k;
+            const blocks = [];
+            blocks.push({ t: 'This month vs last month', cur: cur, prv: prev, cl: mName(k) + (isCur ? ' (day 1-' + td + ')' : ''), pl: mName(pk) + (isCur ? ' (day 1-' + td + ')' : ''), months: false });
+            [6, 12].forEach(function (n) {
+                const S = selfWindow(endK, n), f = S.first.months, s = S.second.months;
+                blocks.push({ t: (n === 6 ? 'Last 6 months, looked at on their own' : 'Last 12 months, looked at on their own'), S: S, cur: S.second, prv: S.first, months: true,
+                    cl: s.length ? 'Second half: ' + mName(s[0].key) + ' - ' + mName(s[s.length - 1].key) : '-', pl: f.length ? 'First half: ' + mName(f[0].key) + ' - ' + mName(f[f.length - 1].key) : '-' });
+            });
+            blocks.forEach(function (B) {
+                need(150); bold(B.t);
+                para(B.months ? (B.cl + '   |   ' + B.pl) : ('Current: ' + B.cl + '   |   Previous: ' + B.pl), 8.5, MUTE);
+                if (B.months && B.S.am.length < 2) { para('Not enough history yet: at least 2 months of recorded data are needed (currently ' + B.S.am.length + ').', 9, MUTE); return; }
+                if (!(B.cur.rev > 0)) { para('No data recorded for this period yet.', 9, MUTE); return; }
+                zebra = 0; need(40);
+                head([['METRIC', M + 8], [B.months ? 'SECOND HALF' : 'CURRENT', 300, 'right'], [B.months ? 'FIRST HALF' : 'PREVIOUS', 415, 'right'], ['CHANGE', R, 'right']]);
+                const rows = [['Revenue', B.cur.rev, B.prv.rev, d$]];
+                if (B.months) rows.push(['Average per month', B.cur.avgM, B.prv.avgM, d$]);
+                rows.push(['Average per day', B.cur.avgD, B.prv.avgD, d$], ['Impressions', B.cur.imp, B.prv.imp, dn], ['Clicks', B.cur.clk, B.prv.clk, dn], ['CPM', B.cur.cpm, B.prv.cpm, cpmP]);
+                rows.forEach(function (r) {
+                    need(20);
+                    rowp([[r[0], M + 8], [r[1] == null ? '-' : r[3](r[1]), 300, 'right'], [r[2] == null ? '-' : r[3](r[2]), 415, 'right'], [r[2] > 0 ? dp(pct(r[1] || 0, r[2])) : '-', R, 'right']]);
+                });
+                y += 4; para('What this means: ' + (B.months ? trendEN(B.S) : insightEN(B.cur, B.prv)), 9.5, INK);
+                if (B.months && B.S.am.length < (B.t.indexOf('6') > -1 ? 6 : 12)) para('Note: only ' + B.S.am.length + ' months of data are recorded so far, so this review covers those months.', 8.5, MUTE);
+                y += 8;
+            });
+
+            const r12 = rangeAgg(endK, 12);
+            need(120); bold('Month by month (last 12 months)');
+            zebra = 0; head([['MONTH', M + 8], ['REVENUE', 150, 'right'], ['VS PREV. MONTH', 250, 'right'], ['AVG / DAY', 340, 'right'], ['IMPRESSIONS', 440, 'right'], ['CPM', R, 'right']]);
+            r12.months.forEach(function (m, i) {
+                if (!m.days) return;
+                const before = i > 0 ? r12.months[i - 1] : agg(keyAdd(endK, -12));
+                need(20);
+                rowp([[mName(m.key) + (m.key === today().slice(0, 7) ? ' *' : ''), M + 8], [d$(m.rev), 150, 'right'], [before.rev > 0 ? dp(pct(m.rev, before.rev)) : '-', 250, 'right'], [d$(m.avg), 340, 'right'], [m.imp ? dn(m.imp) : '-', 440, 'right'], [cpmP(m.cpm), R, 'right']]);
+            });
+            if (isCur) para('* Current month is not complete yet, so its total is lower than a full month.', 8.5, MUTE);
+            y += 14;
+
+            const IR = analyze();
+            need(120); h2('Insights in plain language');
+            if (!IR.ok) para('At least 7 days of recorded data are needed for this analysis (currently ' + IR.n + ').', 9, MUTE);
+            else {
+                para('How to read this: "average per day" is total revenue divided by the number of days. "CPM" is what you earn for every 1,000 ad views. These insights use your recorded daily data.', 9, MUTE);
+                insightLinesEN(IR).forEach(function (ln) { need(60); bold(ln[0]); para(ln[1], 9.5, INK); y += 2; });
+            }
+            y += 10;
+            need(80); h2('Daily breakdown');
             const dhead = function () { zebra = 0; head([['DATE', M + 8], ['ADSTERRA', 170, 'right'], ['ONCLICKA', 240, 'right'], ['CLICKADILLA', 320, 'right'], ['TOTAL USD', 400, 'right'], ['TOTAL MMK', R, 'right']]); };
             dhead();
             cur.rows.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (d) {
@@ -1609,14 +1978,7 @@ setTimeout(function () {
                 doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(GOLD[0], GOLD[1], GOLD[2]); T('Developer by Xsuboo', M, 826);
                 doc.setFont('helvetica', 'normal'); col(MUTE); T('Page ' + p + ' / ' + pages, W - M, 826, { align: 'right' });
             }
-            const fn = 'Xearn-Report-' + k + '.pdf';
-            const blob = doc.output('blob');
-            try {
-                const file = new File([blob], fn, { type: 'application/pdf' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: fn }); return; }
-            } catch (e) { if (e && e.name === 'AbortError') return; }
-            doc.save(fn);
-            showToast('PDF ထုတ်ပြီးပါပြီ', 'fa-circle-check');
+            showPdfSheet(doc.output('blob'), 'Xearn-Report-' + k + '.pdf');
         } catch (err) { console.log(err); showToast('PDF မထုတ်နိုင်ပါ', 'fa-triangle-exclamation'); }
     };
 
